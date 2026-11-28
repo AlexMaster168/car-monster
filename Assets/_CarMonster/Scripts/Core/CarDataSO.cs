@@ -35,6 +35,17 @@ namespace CarMonster
         Electric
     }
 
+    /// <summary>Огнестрел на крыше. Параметры каждого типа — в GameBalanceSO.weapons.</summary>
+    public enum WeaponType
+    {
+        None,
+        MachineGun,
+        Shotgun,
+        Rockets,
+        Railgun,
+        Minigun
+    }
+
     /// <summary>Параметры процедурного звука двигателя (см. EngineAudio).</summary>
     [Serializable]
     public class EngineSoundProfile
@@ -182,6 +193,11 @@ namespace CarMonster
         [Range(0f, 0.9f)] public float plowFrontalArmor = 0.6f;
         [Tooltip("Скорость, с которой ковш отбрасывает жертву, м/с (на 120+ км/ч сближения).")]
         public float plowShoveSpeed = 7f;
+
+        [Header("Weapon (огнестрел)")]
+        public WeaponType weapon = WeaponType.MachineGun;
+        [Tooltip("Множитель урона оружия этой машины.")]
+        public float weaponDamageMultiplier = 1f;
 
         [Header("Engine Sound")]
         public EngineSoundProfile engineSound = new EngineSoundProfile();

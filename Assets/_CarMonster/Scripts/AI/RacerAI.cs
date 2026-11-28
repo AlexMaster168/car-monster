@@ -30,6 +30,9 @@ namespace CarMonster
         private ArcadeCarController _car;
         private NitroSystem _nitro;
         private TakedownSystem _takedown;
+        private CarWeapon _weapon;
+        private float _triggerDecisionAt;
+        private bool _triggerHeld;
         private int _segment = -1;
         private float _lastProgress;
         private float _nitroReadyAt;
@@ -45,6 +48,7 @@ namespace CarMonster
             _car = GetComponent<ArcadeCarController>();
             _nitro = GetComponent<NitroSystem>();
             _takedown = GetComponent<TakedownSystem>();
+            _weapon = GetComponent<CarWeapon>();
             _car.SetInputSource(this);
             _lanePhase = Random.value * 10f;
         }
@@ -138,6 +142,7 @@ namespace CarMonster
             Throttle = throttle;
             Steer = Mathf.Clamp(steer, -1f, 1f);
             Drift = drift;
+            Fire = WantsFire();
 
             // 4. Нитро.
             HandleNitro(cornerAngle, ramming, ai);
@@ -156,6 +161,21 @@ namespace CarMonster
             {
                 _stuckTimer = 0f;
             }
+        }
+
+        /// <summary>Стрельба очередями: цель в прицеле → раз в ~0.7 с решаем, жать ли курок (агрессивнее = чаще).</summary>
+        private bool WantsFire()
+        {
+            if (_weapon == null || !_weapon.isActiveAndEnabled || !_weapon.HasTarget || _weapon.Overheated) return false;
+            if (Time.time >= _triggerDecisionAt)
+            {
+                float interval = balance.weapons.botTriggerInterval;
+                _triggerDecisionAt = Time.time + interval * Random.Range(0.6f, 1.4f);
+                _triggerHeld = Random.value < Mathf.Lerp(0.35f, 0.9f, aggression);
+            }
+            // Опытный бот не доводит пушку до перегрева.
+            if (_weapon.Heat01 > Mathf.Lerp(1f, 0.8f, skill)) return false;
+            return _triggerHeld;
         }
 
         private void UpdateProgress(Vector3 position)

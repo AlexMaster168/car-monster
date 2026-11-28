@@ -12,7 +12,8 @@ namespace CarMonster.EditorTools
         Sedan,
         Truck,
         Suv,
-        Suv6x6
+        Suv6x6,
+        Muscle
     }
 
     /// <summary>
@@ -46,6 +47,9 @@ namespace CarMonster.EditorTools
             public float wheelRadius = 0.35f, suspension = 0.5f;
             public bool plow;
             public float plowDamage = 1.6f, plowArmor = 0.6f, plowShove = 7f;
+            // None = по классу машины (см. DefaultWeapon).
+            public WeaponType weapon = WeaponType.None;
+            public float weaponDamage = 1f;
             public EngineSoundProfile engine = new EngineSoundProfile();
         }
 
@@ -125,7 +129,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "CYB-TRK", name = "Cyber Brick", inspiredBy = "Tesla Cybertruck", carClass = CarClass.Heavy, tier = CarTier.Street, price = 0,
+                code = "CYB-TRK", weapon = WeaponType.Minigun, name = "Cyber Brick", inspiredBy = "Tesla Cybertruck", carClass = CarClass.Heavy, tier = CarTier.Street, price = 0,
                 style = BodyStyle.Truck, description = "Стальной утюг. Медленный, но сносит всё, во что въезжает.",
                 color = new Color(0.7f, 0.72f, 0.74f), spd = 1, acc = 4, hnd = 1, tgh = 5,
                 maxKmh = 215f, accel = 22f, launch = 1.4f, steerLow = 100f, steerHigh = 50f, grip = 9f,
@@ -135,7 +139,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "RDS-2E", name = "Roadster 2E", inspiredBy = "Tesla Roadster (2nd gen)", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 80000,
+                code = "RDS-2E", weapon = WeaponType.Railgun, name = "Roadster 2E", inspiredBy = "Tesla Roadster (2nd gen)", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 80000,
                 style = BodyStyle.Hyper, description = "Электро-ракета: самый быстрый разгон в игре, но в поворотах надо думать.",
                 color = new Color(0.8f, 0.1f, 0.5f), spd = 5, acc = 5, hnd = 3, tgh = 3,
                 maxKmh = 345f, accel = 32f, launch = 1.8f, steerLow = 118f, steerHigh = 62f, grip = 12f,
@@ -144,7 +148,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "GT2-RS", name = "Neun GT2", inspiredBy = "Porsche 911 GT2 RS", carClass = CarClass.Track, tier = CarTier.Race, price = 55000,
+                code = "GT2-RS", weapon = WeaponType.MachineGun, name = "Neun GT2", inspiredBy = "Porsche 911 GT2 RS", carClass = CarClass.Track, tier = CarTier.Race, price = 55000,
                 description = "Заднемоторный снайпер: точный руль и стабильность на скорости.",
                 color = new Color(0.15f, 0.75f, 0.6f), spd = 4, acc = 4, hnd = 5, tgh = 2,
                 maxKmh = 340f, accel = 25f, launch = 0.25f, steerLow = 128f, steerHigh = 72f, grip = 13.5f,
@@ -182,7 +186,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "HYR-R", name = "Vento HR", inspiredBy = "Pagani Huayra R", carClass = CarClass.Track, tier = CarTier.Hyper, price = 120000,
+                code = "HYR-R", weapon = WeaponType.Shotgun, name = "Vento HR", inspiredBy = "Pagani Huayra R", carClass = CarClass.Track, tier = CarTier.Hyper, price = 120000,
                 style = BodyStyle.Hyper, description = "Трековый V12 весом с перышко: лучший руль в игре, но любой таран для него — боль.",
                 color = new Color(0.12f, 0.12f, 0.14f), accent = new Color(0.85f, 0.65f, 0.2f), spd = 4, acc = 4, hnd = 5, tgh = 1,
                 maxKmh = 355f, accel = 27f, launch = 0.3f, steerLow = 135f, steerHigh = 80f, grip = 14f,
@@ -200,7 +204,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "NVR-EV", name = "Volt Nevera", inspiredBy = "Rimac Nevera", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 125000,
+                code = "NVR-EV", weapon = WeaponType.Railgun, name = "Volt Nevera", inspiredBy = "Rimac Nevera", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 125000,
                 style = BodyStyle.Hyper, description = "Четыре электромотора: старт как из пушки и тяжёлый таран.",
                 color = new Color(0.2f, 0.25f, 0.35f), accent = new Color(0.1f, 0.8f, 1f), spd = 5, acc = 5, hnd = 3, tgh = 4,
                 maxKmh = 355f, accel = 34f, launch = 2f, steerLow = 115f, steerHigh = 60f, grip = 12.5f,
@@ -209,7 +213,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "AMG-1", name = "Silberpfeil ONE", inspiredBy = "Mercedes-AMG ONE", carClass = CarClass.Track, tier = CarTier.Hyper, price = 135000,
+                code = "AMG-1", weapon = WeaponType.Rockets, name = "Silberpfeil ONE", inspiredBy = "Mercedes-AMG ONE", carClass = CarClass.Track, tier = CarTier.Hyper, price = 135000,
                 style = BodyStyle.Hyper, description = "Двигатель от болида Ф1: истошный визг и сумасшедшее сцепление.",
                 color = new Color(0.72f, 0.74f, 0.78f), accent = new Color(0.1f, 0.85f, 0.75f), spd = 5, acc = 4, hnd = 5, tgh = 2,
                 maxKmh = 352f, accel = 27f, launch = 0.6f, steerLow = 125f, steerHigh = 76f, grip = 14.5f,
@@ -218,7 +222,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "FGT-40", name = "Le Mans GT", inspiredBy = "Ford GT", carClass = CarClass.Track, tier = CarTier.Race, price = 50000,
+                code = "FGT-40", weapon = WeaponType.MachineGun, name = "Le Mans GT", inspiredBy = "Ford GT", carClass = CarClass.Track, tier = CarTier.Race, price = 50000,
                 description = "Наследник гонщика из Ле-Мана: битурбо V6, ровный и цепкий.",
                 color = new Color(0.1f, 0.3f, 0.75f), accent = Color.white, spd = 4, acc = 4, hnd = 4, tgh = 3,
                 maxKmh = 348f, accel = 25f, launch = 0.3f, steerLow = 122f, steerHigh = 70f, grip = 13f,
@@ -262,6 +266,115 @@ namespace CarMonster.EditorTools
                 nitroForce = 1.1f, engine = Eng(EngineType.V12, 9250f, 7, 0.9f, 0.1f, 0f, 0.6f)
             },
 
+            // ---------------- Гоночные: волна 3 ----------------
+            new Preset
+            {
+                code = "A90-KZ", name = "Kaze A90", inspiredBy = "Toyota GR Supra (A90)", carClass = CarClass.Drift, tier = CarTier.Street, price = 12000,
+                description = "Рядная шестёрка с турбиной и спаренный пулемёт: дешёвый вход в боевой дрифт.",
+                color = new Color(0.95f, 0.35f, 0.05f), accent = new Color(0.08f, 0.08f, 0.08f), spd = 3, acc = 3, hnd = 4, tgh = 3,
+                maxKmh = 300f, accel = 23f, launch = 0.3f, steerLow = 132f, steerHigh = 66f, grip = 10.5f,
+                driftPower = 100f, driftGrip = 1.8f, driftRetention = 0.9f, mass = 1540f, ram = 0.95f, durability = 95f, armor = 0.1f,
+                nitroCap = 90f, nitroCharge = 1.4f, engine = Eng(EngineType.Inline6, 7000f, 8, 0.55f, 0.15f, 0.9f, 0.7f)
+            },
+            new Preset
+            {
+                code = "FD-RTR", name = "Rotor FD", inspiredBy = "Mazda RX-7 (FD)", carClass = CarClass.Drift, tier = CarTier.Street, price = 10000,
+                description = "Роторный визг до 9 000 оборотов, лёгкий зад и вечный занос. Хрупкая, зато дешёвая.",
+                color = new Color(0.95f, 0.95f, 0.9f), accent = new Color(0.85f, 0.1f, 0.15f), spd = 2, acc = 3, hnd = 5, tgh = 2,
+                maxKmh = 280f, accel = 22f, launch = 0.25f, steerLow = 142f, steerHigh = 72f, grip = 10f,
+                driftPower = 112f, driftGrip = 1.5f, driftRetention = 0.93f, mass = 1280f, ram = 0.75f, durability = 75f, armor = 0.03f,
+                nitroCap = 80f, nitroCharge = 1.65f, engine = Eng(EngineType.Inline4, 9000f, 5, 0.9f, 0.05f, 0.8f, 0.9f, 1.15f, 1100f)
+            },
+            new Preset
+            {
+                code = "M4-CSL", name = "Bavaria M4", inspiredBy = "BMW M4 CSL", carClass = CarClass.Drift, tier = CarTier.Race, price = 26000,
+                style = BodyStyle.Sedan, description = "Немецкий спорт-седан: точный руль, тугой занос и надёжный пулемёт.",
+                color = new Color(0.25f, 0.55f, 0.35f), accent = new Color(0.9f, 0.1f, 0.1f), spd = 3, acc = 4, hnd = 4, tgh = 3,
+                maxKmh = 307f, accel = 24f, launch = 0.35f, steerLow = 128f, steerHigh = 66f, grip = 11.5f,
+                driftPower = 96f, driftGrip = 1.9f, driftRetention = 0.89f, mass = 1625f, ram = 1f, durability = 105f, armor = 0.12f,
+                nitroCharge = 1.25f, engine = Eng(EngineType.Inline6, 7200f, 8, 0.65f, 0.15f, 0.8f, 0.6f)
+            },
+            new Preset
+            {
+                code = "WRX-STI", name = "Pleiades STI", inspiredBy = "Subaru WRX STI", carClass = CarClass.Drift, tier = CarTier.Street, price = 9000,
+                style = BodyStyle.Sedan, weapon = WeaponType.Shotgun, description = "Раллийный седан с оппозитным бормотанием и дробовиком на крыше. Цепкий в заносах.",
+                color = new Color(0.1f, 0.25f, 0.75f), accent = new Color(0.9f, 0.75f, 0.2f), spd = 2, acc = 4, hnd = 4, tgh = 3,
+                maxKmh = 270f, accel = 24f, launch = 0.5f, steerLow = 135f, steerHigh = 66f, grip = 11f,
+                driftPower = 100f, driftGrip = 1.9f, driftRetention = 0.9f, mass = 1520f, ram = 1f, durability = 100f, armor = 0.12f,
+                nitroCap = 85f, nitroCharge = 1.45f, engine = Eng(EngineType.FlatSix, 6700f, 6, 0.45f, 0.6f, 1f, 0.8f, 0.9f)
+            },
+            new Preset
+            {
+                code = "GT5-SH", name = "Pony GT500", inspiredBy = "Ford Mustang Shelby GT500", carClass = CarClass.Muscle, tier = CarTier.Race, price = 35000,
+                style = BodyStyle.Muscle, description = "Компрессорный V8 на 760 сил и дробовик: в лоб лучше не попадаться.",
+                color = new Color(0.08f, 0.1f, 0.2f), accent = Color.white, spd = 4, acc = 4, hnd = 3, tgh = 4,
+                maxKmh = 300f, accel = 25f, launch = 0.4f, steerLow = 115f, steerHigh = 58f, grip = 10.5f,
+                driftPower = 95f, driftGrip = 1.9f, driftRetention = 0.88f, mass = 1900f, ram = 1.25f, durability = 120f, armor = 0.18f,
+                nitroCharge = 1.1f, engine = Eng(EngineType.V8, 7500f, 7, 0.5f, 0.55f, 0.6f, 1f, 0.9f, 800f)
+            },
+            new Preset
+            {
+                code = "DMN-170", name = "Devil 170", inspiredBy = "Dodge Challenger SRT Demon 170", carClass = CarClass.Muscle, tier = CarTier.Race, price = 42000,
+                style = BodyStyle.Muscle, description = "Король драг-старта: 1025 сил, вой нагнетателя и самый тяжёлый лоб среди маслкаров.",
+                color = new Color(0.55f, 0.05f, 0.05f), accent = new Color(0.05f, 0.05f, 0.05f), spd = 3, acc = 5, hnd = 2, tgh = 4,
+                maxKmh = 300f, accel = 29f, launch = 1.1f, steerLow = 108f, steerHigh = 54f, grip = 10f,
+                driftPower = 92f, driftGrip = 2f, driftRetention = 0.86f, mass = 1950f, ram = 1.35f, durability = 125f, armor = 0.2f,
+                nitroForce = 1.15f, engine = Eng(EngineType.V8, 6800f, 8, 0.4f, 0.65f, 0.9f, 1f, 0.85f, 750f)
+            },
+            new Preset
+            {
+                code = "720-PS", name = "Papaya 720", inspiredBy = "McLaren 720S", carClass = CarClass.Track, tier = CarTier.Race, price = 70000,
+                style = BodyStyle.Hyper, description = "Карбоновая капсула с битурбо V8: острый руль и рейлган, бьющий через полтрассы.",
+                color = new Color(1f, 0.45f, 0.05f), accent = new Color(0.1f, 0.1f, 0.1f), spd = 4, acc = 5, hnd = 5, tgh = 2,
+                maxKmh = 341f, accel = 27f, launch = 0.4f, steerLow = 128f, steerHigh = 74f, grip = 13.5f,
+                driftPower = 82f, driftGrip = 2.4f, driftRetention = 0.86f, mass = 1420f, ram = 0.9f, durability = 85f, armor = 0.06f,
+                nitroCharge = 1.1f, engine = Eng(EngineType.V8, 8200f, 7, 0.7f, 0.2f, 1f, 0.6f)
+            },
+            new Preset
+            {
+                code = "R8-V10", name = "Ingolstadt V10", inspiredBy = "Audi R8 V10 Performance", carClass = CarClass.Track, tier = CarTier.Race, price = 48000,
+                weapon = WeaponType.MachineGun, description = "Атмосферный V10 и полный привод: стабильная, предсказуемая, с пулемётом.",
+                color = new Color(0.6f, 0.62f, 0.65f), accent = new Color(0.85f, 0.1f, 0.1f), spd = 4, acc = 4, hnd = 4, tgh = 3,
+                maxKmh = 330f, accel = 25f, launch = 0.45f, steerLow = 124f, steerHigh = 68f, grip = 12.5f,
+                driftPower = 84f, driftGrip = 2.3f, driftRetention = 0.86f, mass = 1600f, ram = 1f, durability = 100f, armor = 0.1f,
+                engine = Eng(EngineType.V10, 8700f, 7, 0.85f, 0.15f, 0f, 0.7f)
+            },
+            new Preset
+            {
+                code = "918-SP", name = "Neun 918H", inspiredBy = "Porsche 918 Spyder", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 105000,
+                style = BodyStyle.Hyper, description = "Гибрид с V8 на 9 000 оборотов: электро-подхват со старта и ракетная турель.",
+                color = new Color(0.85f, 0.85f, 0.88f), accent = new Color(0.1f, 0.6f, 0.9f), spd = 5, acc = 5, hnd = 4, tgh = 3,
+                maxKmh = 345f, accel = 28f, launch = 0.9f, steerLow = 124f, steerHigh = 70f, grip = 13f,
+                driftPower = 82f, driftGrip = 2.4f, driftRetention = 0.86f, mass = 1675f, ram = 1.05f, durability = 100f, armor = 0.1f,
+                nitroForce = 1.1f, engine = Eng(EngineType.V8, 9150f, 7, 0.85f, 0.15f, 0f, 0.5f, 1.05f)
+            },
+            new Preset
+            {
+                code = "EVJ-EV", name = "Hethel EV", inspiredBy = "Lotus Evija", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 118000,
+                style = BodyStyle.Hyper, weapon = WeaponType.Railgun, description = "Электро-гиперкар на 2000 сил: тихий, как выстрел из рейлгана, который у него на крыше.",
+                color = new Color(0.9f, 0.85f, 0.1f), accent = new Color(0.08f, 0.08f, 0.1f), spd = 5, acc = 5, hnd = 3, tgh = 3,
+                maxKmh = 350f, accel = 33f, launch = 1.9f, steerLow = 118f, steerHigh = 62f, grip = 12.5f,
+                driftPower = 76f, driftGrip = 2.6f, driftRetention = 0.84f, mass = 1680f, ram = 1.1f, durability = 95f, armor = 0.1f,
+                nitroCharge = 0.95f, engine = Eng(EngineType.Electric, 20000f, 1, 0.75f, 0f, 0f, 0f, 1.15f)
+            },
+            new Preset
+            {
+                code = "BLD-W16", name = "Molsheim Bolide", inspiredBy = "Bugatti Bolide", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 170000,
+                style = BodyStyle.Hyper, description = "Трековый W16 без компромиссов: 385 км/ч, прижим болида и ракетный блок.",
+                color = new Color(0.05f, 0.05f, 0.08f), accent = new Color(0.1f, 0.4f, 1f), spd = 5, acc = 5, hnd = 4, tgh = 2,
+                maxKmh = 385f, accel = 29f, launch = 0.6f, steerLow = 115f, steerHigh = 66f, grip = 14f,
+                driftPower = 75f, driftGrip = 2.7f, driftRetention = 0.85f, mass = 1450f, ram = 1f, durability = 90f, armor = 0.06f,
+                nitroForce = 1.2f, engine = Eng(EngineType.W16, 7000f, 7, 0.65f, 0.05f, 1f, 0.4f, 1.05f)
+            },
+            new Preset
+            {
+                code = "F5-TX", name = "Texan F5", inspiredBy = "Hennessey Venom F5", carClass = CarClass.Hyper, tier = CarTier.Hyper, price = 160000,
+                style = BodyStyle.Hyper, weapon = WeaponType.Railgun, description = "Самая быстрая машина в игре — 395 км/ч. Руль как у ракеты: только вперёд.",
+                color = new Color(0.2f, 0.5f, 0.95f), accent = new Color(0.95f, 0.95f, 0.95f), spd = 5, acc = 5, hnd = 2, tgh = 2,
+                maxKmh = 395f, accel = 28f, launch = 0.5f, steerLow = 105f, steerHigh = 52f, grip = 11.5f,
+                driftPower = 72f, driftGrip = 2.6f, driftRetention = 0.85f, mass = 1360f, ram = 0.95f, durability = 85f, armor = 0.05f,
+                nitroForce = 1.2f, engine = Eng(EngineType.V8, 8500f, 7, 0.6f, 0.35f, 1f, 0.8f)
+            },
             // ---------------- Бронированные спец-машины с ковшом ----------------
             new Preset
             {
@@ -277,7 +390,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "G66-ARM", name = "Mammoth 6x6", inspiredBy = "Mercedes-AMG G63 6x6", carClass = CarClass.Armored,
+                code = "G66-ARM", weapon = WeaponType.Rockets, name = "Mammoth 6x6", inspiredBy = "Mercedes-AMG G63 6x6", carClass = CarClass.Armored,
                 tier = CarTier.ArmoredSpecial, price = 220000, style = BodyStyle.Suv6x6,
                 description = "Шесть колёс, четыре тонны и ковш на лбу. Едет туда, где была чужая машина.",
                 color = new Color(0.62f, 0.53f, 0.37f), accent = new Color(0.1f, 0.1f, 0.1f), spd = 1, acc = 2, hnd = 2, tgh = 5,
@@ -289,7 +402,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "URS-AX", name = "Toro Urus Aegis", inspiredBy = "Lamborghini Urus (бронированный)", carClass = CarClass.Armored,
+                code = "URS-AX", weapon = WeaponType.Rockets, name = "Toro Urus Aegis", inspiredBy = "Lamborghini Urus (бронированный)", carClass = CarClass.Armored,
                 tier = CarTier.ArmoredSpecial, price = 180000, style = BodyStyle.Suv,
                 description = "Самый быстрый из бронированных: суперкар-SUV с ковшом и битурбо V8.",
                 color = new Color(1f, 0.42f, 0f), accent = new Color(0.1f, 0.1f, 0.1f), spd = 3, acc = 3, hnd = 3, tgh = 4,
@@ -313,7 +426,7 @@ namespace CarMonster.EditorTools
             },
             new Preset
             {
-                code = "HMR-EV", name = "Rhino EV", inspiredBy = "GMC Hummer EV (бронированный)", carClass = CarClass.Armored,
+                code = "HMR-EV", weapon = WeaponType.Shotgun, name = "Rhino EV", inspiredBy = "GMC Hummer EV (бронированный)", carClass = CarClass.Armored,
                 tier = CarTier.ArmoredSpecial, price = 200000, style = BodyStyle.Suv,
                 description = "Электро-бронепикап: тихий, тяжёлый и мгновенно разгоняется прямо в борт сопернику.",
                 color = new Color(0.86f, 0.86f, 0.82f), accent = new Color(0.15f, 0.15f, 0.15f), spd = 2, acc = 4, hnd = 2, tgh = 5,
@@ -434,8 +547,22 @@ namespace CarMonster.EditorTools
             d.plowFrontalArmor = p.plowArmor;
             d.plowShoveSpeed = p.plowShove;
             d.engineSound = p.engine;
+            d.weapon = p.weapon != WeaponType.None ? p.weapon : DefaultWeapon(p.carClass);
+            d.weaponDamageMultiplier = p.weaponDamage;
             EditorUtility.SetDirty(d);
         }
+
+        /// <summary>Оружие по классу, если в пресете не задано явно.</summary>
+        public static WeaponType DefaultWeapon(CarClass carClass) => carClass switch
+        {
+            CarClass.Drift => WeaponType.MachineGun,
+            CarClass.Track => WeaponType.Railgun,
+            CarClass.Heavy => WeaponType.Shotgun,
+            CarClass.Muscle => WeaponType.Shotgun,
+            CarClass.Hyper => WeaponType.Rockets,
+            CarClass.Armored => WeaponType.Minigun,
+            _ => WeaponType.MachineGun
+        };
 
         public static void EnsureFolder(string path)
         {

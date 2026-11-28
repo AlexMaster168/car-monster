@@ -17,6 +17,8 @@ namespace CarMonster.Tests
         }
 
         public void TapNitro() => PressNitro();
+
+        public void SetFire(bool value) => Fire = value;
     }
 
     /// <summary>
@@ -71,6 +73,8 @@ namespace CarMonster.Tests
 
             // Тест про физику и ИИ, не про бой: боты не должны выбить игрока посреди замера.
             _player.GetComponent<TakedownSystem>().SetInvulnerable(30f);
+            foreach (ArcadeCarController racer in _manager.Racers)
+                if (racer.TryGetComponent(out CarWeapon gun)) gun.enabled = false;
             Vector3 start = _player.Body.position;
             _input.Set(1f, 0f, false);
             // 6.5 с: машина успевает взлететь с трамплина и приземлиться — проверяем, что прыжок не гасит скорость.
@@ -295,9 +299,10 @@ namespace CarMonster.Tests
             yield return LoadRace("KNT-XV");
             ArcadeCarController victim = ParkBotsAndPlaceTarget("SF90-V8", 30f);
             var victimTd = victim.GetComponent<TakedownSystem>();
-            _player.SetControlEnabled(false);
             yield return WaitSeconds(0.5f);
-
+            var gun = _player.GetComponent<CarWeapon>();
+            gun.ForceFire = true;
+            yield return WaitSeconds(0.9f);
             var cam = new GameObject("PhotoCam").AddComponent<Camera>();
             cam.fieldOfView = 50f;
             cam.farClipPlane = 2000f;
@@ -307,6 +312,13 @@ namespace CarMonster.Tests
                 cam.clearFlags = main.clearFlags;
                 cam.backgroundColor = main.backgroundColor;
             }
+
+            // Перестрелка: миниган бронемашины по цели.
+            Transform pt = _player.transform;
+            Vector3 mid = (pt.position + victim.transform.position) * 0.5f;
+            PhotoAt(cam, pt.position - pt.forward * 9f + pt.right * 6f + Vector3.up * 4.5f, mid + Vector3.up * 1f, "gunfight.png");
+            gun.ForceFire = false;
+            _player.SetControlEnabled(false);
 
             victimTd.ReceiveHit(_player.GetComponent<TakedownSystem>(), 9999f, victim.transform.position, _player.transform.forward, true);
             float t = 0f;
@@ -332,8 +344,13 @@ namespace CarMonster.Tests
         {
             Vector3 fwd = Vector3.ProjectOnPlane(target.forward, Vector3.up).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, fwd);
-            cam.transform.position = target.position + right * 9f - fwd * 5f + Vector3.up * 3.5f;
-            cam.transform.LookAt(target.position + Vector3.up * 0.8f);
+            PhotoAt(cam, target.position + right * 9f - fwd * 5f + Vector3.up * 3.5f, target.position + Vector3.up * 0.8f, file);
+        }
+
+        private static void PhotoAt(Camera cam, Vector3 position, Vector3 lookAt, string file)
+        {
+            cam.transform.position = position;
+            cam.transform.LookAt(lookAt);
 
             const int w = 1600, h = 900;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 8 };
@@ -458,8 +475,120 @@ namespace CarMonster.Tests
             Assert.AreEqual(3 * e.creditsPerCheckpoint + e.consolationCredits, RaceRewards.Calculate(failed, e));
         }
 
-        // ---------- helpers ----------
+        // ---------- Оружие ----------
 
+        [UnityTest]
+        public IEnumerator Every_Car_Has_A_Weapon_Turret()
+        {
+            yield return LoadRace("R35-GT", MainScene, false);
+            CarDataSO[] cars = _manager.Catalog.cars;
+            Assert.GreaterOrEqual(cars.Length, 39, "Ростер расширен до 39 машин");
+            var types = new System.Collections.Generic.HashSet<WeaponType>();
+            foreach (CarDataSO car in cars)
+            {
+                Assert.AreNotEqual(WeaponType.None, car.weapon, $"{car.chassisCode}: нет оружия");
+                Assert.IsNotNull(_manager.Balance.weapons.Get(car.weapon), $"{car.chassisCode}: нет статов оружия");
+                var weapon = car.prefab.GetComponent<CarWeapon>();
+                Assert.IsNotNull(weapon, $"{car.chassisCode}: в префабе нет CarWeapon");
+                Assert.IsNotNull(weapon.Muzzle, $"{car.chassisCode}: нет дула");
+                Assert.IsNotNull(car.prefab.transform.Find("WeaponMount/Turret"), $"{car.chassisCode}: нет турели");
+                types.Add(car.weapon);
+            }
+            Assert.AreEqual(5, types.Count, "В ростере встречаются все 5 типов оружия");
+        }
+
+        [UnityTest]
+        public IEnumerator Machine_Gun_Wrecks_Bot_And_Counts_Takedown()
+        {
+            yield return LoadRace("R35-GT");
+            Assert.AreEqual(WeaponType.MachineGun, _player.Data.weapon);
+            ArcadeCarController victim = ParkBotsAndPlaceTarget("HRC-V10", 40f);
+            var victimTd = victim.GetComponent<TakedownSystem>();
+            var weapon = _player.GetComponent<CarWeapon>();
+            yield return WaitSeconds(0.4f);
+            Assert.AreEqual(victimTd, weapon.Target, "Автонаводка берёт машину перед капотом");
+
+            _input.Set(0f, 0f, false);
+            _input.SetFire(true);
+            float timeout = 8f;
+            while (!victimTd.IsWrecked && timeout > 0f)
+            {
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            _input.SetFire(false);
+            yield return null;
+            Debug.Log($"[Test] MG: shots {weapon.ShotsFired}, heat {weapon.Heat01:0.00}, wrecked {victimTd.IsWrecked}");
+            Assert.IsTrue(victimTd.IsWrecked, "Очередь из пулемёта выбивает машину");
+            Assert.AreEqual(_player.GetComponent<TakedownSystem>(), victimTd.LastAttacker);
+            Assert.AreEqual(1, _manager.TakedownCount, "Выбитая из пушки машина — тейкдаун игрока");
+            Assert.IsNull(weapon.Target, "В разбитую машину не целимся");
+        }
+
+        [UnityTest]
+        public IEnumerator Rockets_Deal_Splash_Damage_Overheat_And_Cool_Down()
+        {
+            yield return LoadRace("AMG-1");
+            Assert.AreEqual(WeaponType.Rockets, _player.Data.weapon);
+            ArcadeCarController victim = ParkBotsAndPlaceTarget("CYB-TRK", 50f);
+            var victimTd = victim.GetComponent<TakedownSystem>();
+            var weapon = _player.GetComponent<CarWeapon>();
+            yield return WaitSeconds(0.3f);
+
+            _input.Set(0f, 0f, false);
+            _input.SetFire(true);
+            bool overheated = false;
+            float timeout = 6f;
+            while (!overheated && timeout > 0f)
+            {
+                overheated |= weapon.Overheated;
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            _input.SetFire(false);
+            yield return WaitSeconds(1f); // последние ракеты долетают
+            Debug.Log($"[Test] rockets: shots {weapon.ShotsFired}, victim hp {victimTd.Health:0}/{victimTd.MaxHealth:0}");
+            Assert.IsTrue(overheated, "Непрерывный огонь перегревает оружие");
+            Assert.Less(victimTd.Health, victimTd.MaxHealth * 0.8f, "Ракеты наносят ощутимый урон");
+
+            timeout = 4f;
+            while (weapon.Overheated && timeout > 0f)
+            {
+                timeout -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(weapon.Overheated, "Оружие остывает");
+        }
+
+        [UnityTest]
+        public IEnumerator Bot_Shoots_At_Player()
+        {
+            yield return LoadRace("R35-GT");
+            ParkBotsAndPlaceTarget(null, 0f);
+            ArcadeCarController bot = null;
+            foreach (ArcadeCarController racer in _manager.Racers)
+                if (racer.Data.chassisCode == "SF90-V8") bot = racer;
+            Assert.IsNotNull(bot);
+            Transform p = _player.transform;
+            bot.Teleport(p.position - p.forward * 45f + Vector3.up * 0.3f, p.rotation);
+            bot.GetComponent<RacerAI>().ResetProgress();
+            bot.SetControlEnabled(true);
+            _input.Set(0f, 0f, false);
+
+            var td = _player.GetComponent<TakedownSystem>();
+            var weapon = bot.GetComponent<CarWeapon>();
+            float timeout = 6f;
+            while ((weapon.ShotsFired == 0 || td.Health >= td.MaxHealth) && !td.IsWrecked && timeout > 0f)
+            {
+                timeout -= Time.deltaTime;
+                yield return null;
+            }
+            Debug.Log($"[Test] bot {weapon.Type}: shots {weapon.ShotsFired}, player hp {td.Health:0}/{td.MaxHealth:0}");
+            Assert.Greater(weapon.ShotsFired, 0, "Бот стреляет, когда игрок в прицеле");
+            Assert.IsTrue(td.Health < td.MaxHealth || td.IsWrecked, "Бот попадает по игроку");
+        }
+
+        // ---------- helpers ----------
         /// <summary>Убирает ботов с трассы, а один ставит неподвижной мишенью бортом к игроку.</summary>
         private ArcadeCarController ParkBotsAndPlaceTarget(string targetCode, float distance)
         {

@@ -160,7 +160,7 @@ namespace CarMonster.EditorTools
                 else if (car.tier == CarTier.Hyper) hyper.Add(car);
                 else street.Add(car);
             }
-            RosterShot(street, 5, "roster_street_race.png", 4.6f, 11f);
+            RosterShot(street, 6, "roster_street_race.png", 4.6f, 11f);
             RosterShot(hyper, 6, "roster_hyper.png", 4.6f, 11f);
             RosterShot(armored, 5, "armored.png", 6.2f, 12f, true);
 
@@ -237,7 +237,7 @@ namespace CarMonster.EditorTools
             cam.fieldOfView = 40f;
             float depth = (rows - 1) * rowSpacing * 0.5f;
             float width = perRow * spacing;
-            cam.transform.position = new Vector3(0f, 9f + width * 0.32f, 12f + width * 0.32f - depth);
+            cam.transform.position = new Vector3(0f, 7f + width * 0.25f + depth * 0.35f, 14f + width * 0.4f - depth * 0.2f);
             cam.transform.LookAt(new Vector3(0f, 0f, -depth));
             Render(cam, file);
             Render(cam, file);

@@ -98,6 +98,8 @@ MonoBehaviour:
   plowDamageMultiplier: 1.8
   plowFrontalArmor: 0.65
   plowShoveSpeed: 9
+  weapon: 3
+  weaponDamageMultiplier: 1
   engineSound:
     type: 4
     idleRpm: 750

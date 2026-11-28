@@ -17,6 +17,9 @@ namespace CarMonster
         /// <summary>Кнопка заноса удерживается.</summary>
         public bool Drift { get; protected set; }
 
+        /// <summary>Огонь удерживается.</summary>
+        public bool Fire { get; protected set; }
+
         private bool _nitroLatch;
 
         /// <summary>
@@ -37,6 +40,7 @@ namespace CarMonster
             Throttle = 0f;
             Steer = 0f;
             Drift = false;
+            Fire = false;
             _nitroLatch = false;
         }
     }

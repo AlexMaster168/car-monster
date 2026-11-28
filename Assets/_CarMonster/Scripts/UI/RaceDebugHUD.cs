@@ -13,6 +13,7 @@ namespace CarMonster
         private NitroSystem _nitro;
         private TakedownSystem _takedown;
         private EngineAudio _engine;
+        private CarWeapon _weapon;
         private GUIStyle _big, _mid, _center;
         private string _popup = "";
         private float _popupUntil;
@@ -65,6 +66,8 @@ namespace CarMonster
             _nitro = player != null ? player.GetComponent<NitroSystem>() : null;
             _takedown = player != null ? player.GetComponent<TakedownSystem>() : null;
             _engine = player != null ? player.GetComponent<EngineAudio>() : null;
+            _weapon = player != null ? player.GetComponent<CarWeapon>() : null;
+            if (_weapon != null && !_weapon.enabled) _weapon = null;
             if (_nitro != null)
             {
                 _nitro.BoostStarted += OnBoost;
@@ -117,6 +120,7 @@ namespace CarMonster
 
             if (_nitro != null) DrawNitro(new Rect(36, h - 96, 440, 28));
             if (_takedown != null) GuiKit.Bar(new Rect(36, h - 54, 440, 12), _takedown.Health01, new Color(0.3f, 1f, 0.4f));
+            if (_weapon != null) DrawWeapon(new Rect(36, h - 172, 440, 10), w, h);
 
             if (_takedown != null && (_takedown.IsWrecked || _takedown.IsReassembling))
             {
@@ -132,6 +136,42 @@ namespace CarMonster
 
             if (Time.unscaledTime < _popupUntil)
                 GUI.Label(new Rect(0, h * 0.18f, w, 70), _popup, _center);
+        }
+
+        private void DrawWeapon(Rect heatBar, float w, float h)
+        {
+            GameBalanceSO.WeaponStats stats = _weapon.Stats;
+            string state = _weapon.Overheated ? "   <color=#FF5A46>ПЕРЕГРЕВ</color>" : (_weapon.HasTarget ? "   <color=#FF9A3C>ЦЕЛЬ</color>" : "");
+            GUI.Label(new Rect(heatBar.x, heatBar.y - 2f, 600f, 30f), $"{stats.displayName.ToUpperInvariant()}  <color=#9AA4B8>[F / ЛКМ]</color>{state}", _mid);
+            Color heat = _weapon.Overheated ? new Color(1f, 0.25f, 0.2f) : Color.Lerp(new Color(1f, 0.85f, 0.3f), new Color(1f, 0.35f, 0.1f), _weapon.Heat01);
+            GuiKit.Bar(new Rect(heatBar.x, heatBar.y + 30f, heatBar.width, heatBar.height), _weapon.Heat01, heat);
+
+            if (!_weapon.HasTarget) return;
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            Vector3 world = _weapon.Target.Car.Body.worldCenterOfMass;
+            Vector3 sp = cam.WorldToScreenPoint(world);
+            if (sp.z <= 0f) return;
+            float gx = sp.x / Screen.width * w;
+            float gy = (1f - sp.y / Screen.height) * h;
+            float size = Mathf.Clamp(1400f / sp.z, 26f, 120f);
+            DrawBrackets(new Rect(gx - size * 0.5f, gy - size * 0.5f, size, size), new Color(1f, 0.3f, 0.2f, 0.95f));
+            if (_weapon.Target.MaxHealth > 0f)
+                GuiKit.Bar(new Rect(gx - size * 0.5f, gy + size * 0.5f + 6f, size, 6f), _weapon.Target.Health01, new Color(1f, 0.3f, 0.2f));
+        }
+
+        private static void DrawBrackets(Rect r, Color c)
+        {
+            float len = r.width * 0.3f;
+            const float t = 3f;
+            GuiKit.Rect(new Rect(r.x, r.y, len, t), c);
+            GuiKit.Rect(new Rect(r.x, r.y, t, len), c);
+            GuiKit.Rect(new Rect(r.xMax - len, r.y, len, t), c);
+            GuiKit.Rect(new Rect(r.xMax - t, r.y, t, len), c);
+            GuiKit.Rect(new Rect(r.x, r.yMax - t, len, t), c);
+            GuiKit.Rect(new Rect(r.x, r.yMax - len, t, len), c);
+            GuiKit.Rect(new Rect(r.xMax - len, r.yMax - t, len, t), c);
+            GuiKit.Rect(new Rect(r.xMax - t, r.yMax - len, t, len), c);
         }
 
         private void DrawNitro(Rect r)

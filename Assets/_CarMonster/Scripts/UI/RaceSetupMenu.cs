@@ -209,6 +209,15 @@ namespace CarMonster
                     $"<color=#000000>БРОНЯ + КОВШ: таран ×{car.plowDamageMultiplier:0.0}, лоб −{car.plowFrontalArmor * 100f:0}% урона</color>", _small);
                 y += 42f;
             }
+            GameBalanceSO.WeaponStats gun = manager.Balance.weapons.Get(car.weapon);
+            if (gun != null)
+            {
+                GuiKit.Rect(new Rect(x, y, 560f, 34f), new Color(0.75f, 0.15f, 0.12f, 0.85f));
+                float dps = gun.damage * Mathf.Max(1, gun.pellets) * car.weaponDamageMultiplier / Mathf.Max(0.01f, gun.fireInterval);
+                GUI.Label(new Rect(x + 10f, y + 3f, 540f, 30f),
+                    $"ОРУЖИЕ: {gun.displayName.ToUpperInvariant()}  ·  {dps:0} урона/с  ·  {gun.range:0} м", _small);
+                y += 42f;
+            }
             GUI.Label(new Rect(x, y, 560f, 60f), car.description, _small);
             y += 64f;
 

@@ -47,6 +47,20 @@ namespace CarMonster
         private float _invulnerableUntil;
         private int _nextPartIndex;
 
+        private static readonly System.Collections.Generic.List<TakedownSystem> Registry = new System.Collections.Generic.List<TakedownSystem>();
+        /// <summary>Все машины на сцене (для автонаводки оружия).</summary>
+        public static System.Collections.Generic.IReadOnlyList<TakedownSystem> All => Registry;
+
+        private void OnEnable()
+        {
+            if (!Registry.Contains(this)) Registry.Add(this);
+        }
+
+        private void OnDisable() => Registry.Remove(this);
+
+        /// <summary>Можно ли стрелять в эту машину.</summary>
+        public bool IsTargetable => enabled && !IsWrecked && !IsReassembling && gameObject.activeInHierarchy;
+
         private void Awake()
         {
             Car = GetComponent<ArcadeCarController>();

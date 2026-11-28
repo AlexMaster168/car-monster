@@ -49,6 +49,12 @@ namespace CarMonster.EditorTools
                         body = new Vector3(2.15f, 0.95f, 4.9f), bodyY = 1.08f, cabin = new Vector3(1.95f, 0.75f, 2.9f), cabinY = 1.9f, cabinZ = -0.35f,
                         anchorY = 0.88f, anchorX = 0.94f, wheelZ = new[] { 1.6f, -1.6f }, spoiler = false
                     };
+                case BodyStyle.Muscle:
+                    return new Dims
+                    {
+                        body = new Vector3(2f, 0.66f, 5f), bodyY = 0.78f, cabin = new Vector3(1.55f, 0.46f, 1.9f), cabinY = 1.33f, cabinZ = -0.75f,
+                        anchorY = 0.62f, anchorX = 0.86f, wheelZ = new[] { 1.65f, -1.55f }, spoiler = true
+                    };
                 case BodyStyle.Suv6x6:
                     return new Dims
                     {
@@ -194,6 +200,8 @@ namespace CarMonster.EditorTools
 
             root.AddComponent<NitroSystem>().EditorSetup(balance, boost, fire, trails);
             root.AddComponent<TakedownSystem>().EditorSetup(balance, sparks, explosion, smoke);
+            if (data.weapon != WeaponType.None)
+                BuildWeapon(root.transform, d, data.weapon, preset.plow, balance, steel, accent, sparkMat, fireMat, smokeMat);
 
             var audio = root.AddComponent<AudioSource>();
             audio.playOnAwake = false;
@@ -202,6 +210,123 @@ namespace CarMonster.EditorTools
             root.AddComponent<EngineAudio>().EditorSetup(balance);
 
             return root;
+        }
+
+        /// <summary>Турель на крыше: модель по типу оружия, дуло, FX, звук и CarWeapon.</summary>
+        private static void BuildWeapon(Transform root, Dims d, WeaponType type, bool plow, GameBalanceSO balance,
+            Material steel, Material accent, Material sparkMat, Material fireMat, Material smokeMat)
+        {
+            float cabinTop = d.cabinY + d.cabin.y * 0.5f + (plow ? 0.16f : 0f);
+            Material gunMetal = DemoSceneBuilder.Mat("GunMetal", new Color(0.12f, 0.12f, 0.13f), 0.9f, 0.6f);
+            Material glow = DemoSceneBuilder.Mat("RailGlow", new Color(0.2f, 0.8f, 1f), 0f, 0.8f, new Color(0.2f, 0.85f, 1f) * 4f);
+            Material tube = DemoSceneBuilder.Mat("RocketTube", new Color(0.03f, 0.03f, 0.03f), 0f, 0.2f);
+
+            var mount = new GameObject("WeaponMount");
+            mount.transform.SetParent(root, false);
+            mount.transform.localPosition = new Vector3(0f, cabinTop, d.cabinZ - 0.1f);
+            Cylinder(mount.transform, "Base", new Vector3(0f, 0.04f, 0f), new Vector3(0.5f, 0.04f, 0.5f), steel, Quaternion.identity);
+
+            var turret = new GameObject("Turret");
+            turret.transform.SetParent(mount.transform, false);
+            turret.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            Transform t = turret.transform;
+            Transform spinner = null;
+            float muzzleZ;
+            float muzzleY = 0.16f;
+
+            switch (type)
+            {
+                case WeaponType.Shotgun:
+                    Part(t, "Receiver", new Vector3(0f, 0.15f, 0.05f), new Vector3(0.36f, 0.2f, 0.5f), gunMetal, false);
+                    Cylinder(t, "BarrelL", new Vector3(-0.07f, 0.16f, 0.5f), new Vector3(0.11f, 0.28f, 0.11f), gunMetal, Quaternion.Euler(90f, 0f, 0f));
+                    Cylinder(t, "BarrelR", new Vector3(0.07f, 0.16f, 0.5f), new Vector3(0.11f, 0.28f, 0.11f), gunMetal, Quaternion.Euler(90f, 0f, 0f));
+                    Part(t, "Shield", new Vector3(0f, 0.2f, 0.28f), new Vector3(0.6f, 0.3f, 0.04f), accent, false);
+                    muzzleZ = 0.8f;
+                    break;
+
+                case WeaponType.Rockets:
+                    Part(t, "Pod", new Vector3(0f, 0.22f, 0.05f), new Vector3(0.66f, 0.36f, 0.75f), accent, false);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float x = i % 2 == 0 ? -0.16f : 0.16f;
+                        float y = i < 2 ? 0.3f : 0.14f;
+                        Cylinder(t, $"Tube_{i}", new Vector3(x, y, 0.43f), new Vector3(0.13f, 0.02f, 0.13f), tube, Quaternion.Euler(90f, 0f, 0f));
+                    }
+                    muzzleZ = 0.55f;
+                    muzzleY = 0.22f;
+                    break;
+
+                case WeaponType.Railgun:
+                    Part(t, "Body", new Vector3(0f, 0.15f, -0.05f), new Vector3(0.3f, 0.22f, 0.6f), gunMetal, false);
+                    Part(t, "RailTop", new Vector3(0f, 0.22f, 0.65f), new Vector3(0.06f, 0.04f, 1.3f), steel, false);
+                    Part(t, "RailBottom", new Vector3(0f, 0.1f, 0.65f), new Vector3(0.06f, 0.04f, 1.3f), steel, false);
+                    for (int i = 0; i < 3; i++)
+                        Part(t, $"Coil_{i}", new Vector3(0f, 0.16f, 0.35f + i * 0.35f), new Vector3(0.2f, 0.2f, 0.06f), glow, false);
+                    muzzleZ = 1.35f;
+                    break;
+
+                case WeaponType.Minigun:
+                    Part(t, "Housing", new Vector3(0f, 0.17f, -0.02f), new Vector3(0.34f, 0.3f, 0.5f), gunMetal, false);
+                    Part(t, "AmmoBox", new Vector3(0.3f, 0.12f, -0.1f), new Vector3(0.22f, 0.22f, 0.35f), accent, false);
+                    var barrels = new GameObject("Barrels");
+                    barrels.transform.SetParent(t, false);
+                    barrels.transform.localPosition = new Vector3(0f, 0.17f, 0.25f);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float a = i / 6f * Mathf.PI * 2f;
+                        Cylinder(barrels.transform, $"Barrel_{i}", new Vector3(Mathf.Cos(a) * 0.07f, Mathf.Sin(a) * 0.07f, 0.35f),
+                            new Vector3(0.04f, 0.35f, 0.04f), gunMetal, Quaternion.Euler(90f, 0f, 0f));
+                    }
+                    Cylinder(barrels.transform, "Clamp", new Vector3(0f, 0f, 0.55f), new Vector3(0.2f, 0.02f, 0.2f), steel, Quaternion.Euler(90f, 0f, 0f));
+                    spinner = barrels.transform;
+                    muzzleZ = 0.98f;
+                    break;
+
+                default: // MachineGun — спаренный пулемёт
+                    Part(t, "Receiver", new Vector3(0f, 0.15f, 0f), new Vector3(0.26f, 0.2f, 0.5f), gunMetal, false);
+                    Cylinder(t, "BarrelL", new Vector3(-0.06f, 0.16f, 0.5f), new Vector3(0.05f, 0.3f, 0.05f), gunMetal, Quaternion.Euler(90f, 0f, 0f));
+                    Cylinder(t, "BarrelR", new Vector3(0.06f, 0.16f, 0.5f), new Vector3(0.05f, 0.3f, 0.05f), gunMetal, Quaternion.Euler(90f, 0f, 0f));
+                    muzzleZ = 0.82f;
+                    break;
+            }
+
+            var muzzle = new GameObject("Muzzle");
+            muzzle.transform.SetParent(t, false);
+            muzzle.transform.localPosition = new Vector3(0f, muzzleY, muzzleZ);
+
+            Material flashMat = DemoSceneBuilder.ParticleMat("MuzzleFlash", new Color(1f, 0.8f, 0.35f));
+            Material tracerMat = DemoSceneBuilder.ParticleMat("Tracer", Color.white);
+            tracerMat.SetTexture("_BaseMap", null);
+            EditorUtility.SetDirty(tracerMat);
+            Material rocketMat = DemoSceneBuilder.Mat("RocketBody", new Color(0.85f, 0.85f, 0.8f), 0.3f, 0.6f);
+
+            ParticleSystem flash = Fx(muzzle.transform, "MuzzleFlash", Vector3.zero, Quaternion.identity, flashMat, 0.06f, 6f, 0.45f, 0f, 25f, false, false);
+            ParticleSystem impact = Fx(root, "BulletImpact", Vector3.zero, Quaternion.identity, sparkMat, 0.35f, 9f, 0.12f, 0f, 45f, true, false);
+            ParticleSystem explosion = Fx(root, "RocketExplosion", Vector3.zero, Quaternion.Euler(-90f, 0f, 0f), fireMat, 0.7f, 12f, 2.2f, 0f, 80f, true, false);
+
+            var audioGo = new GameObject("WeaponAudio");
+            audioGo.transform.SetParent(mount.transform, false);
+            var source = audioGo.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.minDistance = 6f;
+            source.maxDistance = 250f;
+            source.dopplerLevel = 0f;
+
+            root.gameObject.AddComponent<CarWeapon>().EditorSetup(balance, turret.transform, muzzle.transform, spinner,
+                flash, impact, explosion, tracerMat, rocketMat, source);
+        }
+
+        private static void Cylinder(Transform parent, string name, Vector3 localPos, Vector3 size, Material mat, Quaternion rotation)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = rotation;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
         /// <summary>Ковш, броня, решётки и багажник бронемашины.</summary>

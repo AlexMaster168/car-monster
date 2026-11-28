@@ -141,6 +141,8 @@ namespace CarMonster
         private void OnImpact(TakedownSystem attacker, TakedownSystem victim, float damage, Vector3 point)
         {
             if (_takedown == null || (attacker != _takedown && victim != _takedown)) return;
+            // Своя очередь из пулемёта не должна трясти камеру на каждой пуле.
+            if (attacker == _takedown && victim != _takedown && damage < 20f) return;
             Shake(damage * balance.cameraFx.shakePerDamage);
         }
 

@@ -157,6 +157,8 @@ namespace CarMonster
             [Range(0f, 1f)] public float musicVolume = 0.55f;
             [Range(0f, 1f)] public float engineVolume = 0.6f;
             [Range(0f, 1f)] public float botEngineVolume = 0.45f;
+            [Range(0f, 1f)] public float weaponVolume = 0.7f;
+            [Range(0f, 1f)] public float botWeaponVolume = 0.4f;
             [Tooltip("Питч музыки во время слоу-мо.")]
             [Range(0.3f, 1f)] public float slowMoMusicPitch = 0.72f;
             public float slowMoMusicCutoff = 900f;
@@ -177,6 +179,103 @@ namespace CarMonster
             public int moneyCheatAmount = 1000000;
         }
 
+        /// <summary>Характеристики одного типа оружия.</summary>
+        [Serializable]
+        public class WeaponStats
+        {
+            public string displayName = "Gun";
+            [Tooltip("Пауза между выстрелами, сек.")]
+            public float fireInterval = 0.08f;
+            [Tooltip("Урон одной пули/дробины/ракеты (до брони).")]
+            public float damage = 4f;
+            [Tooltip("Дробин за выстрел (1 = одиночная пуля).")]
+            public int pellets = 1;
+            [Tooltip("Разброс, град.")]
+            public float spread = 0.8f;
+            public float range = 110f;
+            [Tooltip("Урон падает до 40% к концу дальности, начиная с этой доли.")]
+            [Range(0f, 1f)] public float falloffStart = 0.6f;
+            [Tooltip("Нагрев за выстрел (1 = перегрев).")]
+            public float heatPerShot = 0.035f;
+            [Tooltip("Отбрасывание цели за попадание, м/с.")]
+            public float knockback = 0.15f;
+            [Tooltip("Попадание может отстрелить деталь.")]
+            public bool heavy;
+            [Tooltip("Пробивает машины насквозь (рейлган).")]
+            public bool pierce;
+            [Tooltip("Раскрутка стволов перед стрельбой, сек (миниган).")]
+            public float spinUp;
+            [Header("Projectile (ракеты)")]
+            public bool projectile;
+            [Tooltip("Скорость снаряда относительно машины, м/с.")]
+            public float projectileSpeed = 95f;
+            public float splashRadius = 6f;
+            [Tooltip("Доворот к цели, град/с.")]
+            public float homing = 35f;
+            [Header("FX")]
+            public Color tracerColor = new Color(1f, 0.85f, 0.4f);
+            public float tracerWidth = 0.06f;
+            public float tracerTime = 0.05f;
+        }
+
+        [Serializable]
+        public class WeaponTuning
+        {
+            [Tooltip("Автонаводка: полуугол конуса перед машиной, град.")]
+            public float aimConeAngle = 16f;
+            [Tooltip("Поворот турели к цели, град/с.")]
+            public float turretTurnSpeed = 360f;
+            [Tooltip("Остывание в секунду (доля шкалы).")]
+            public float coolRate = 0.45f;
+            [Tooltip("Остывание начинается через столько секунд после последнего выстрела.")]
+            public float coolDelay = 0.35f;
+            [Tooltip("После перегрева стрелять можно, когда нагрев упадёт ниже этого.")]
+            [Range(0f, 1f)] public float overheatRecover = 0.3f;
+            [Tooltip("Урон ботов по сравнению с игроком.")]
+            [Range(0f, 1.5f)] public float botDamageMultiplier = 0.5f;
+            [Tooltip("Как часто бот решает стрелять/не стрелять, сек.")]
+            public float botTriggerInterval = 0.7f;
+            public LayerMask hitMask = ~0;
+
+            public WeaponStats machineGun = new WeaponStats
+            {
+                displayName = "Пулемёт", fireInterval = 0.08f, damage = 4f, spread = 0.9f, range = 110f, heatPerShot = 0.035f,
+                knockback = 0.12f, tracerColor = new Color(1f, 0.85f, 0.4f)
+            };
+            public WeaponStats shotgun = new WeaponStats
+            {
+                displayName = "Дробовик", fireInterval = 0.65f, damage = 4.5f, pellets = 9, spread = 4.5f, range = 50f, falloffStart = 0.35f,
+                heatPerShot = 0.28f, knockback = 0.5f, heavy = true, tracerColor = new Color(1f, 0.6f, 0.25f), tracerWidth = 0.04f
+            };
+            public WeaponStats rockets = new WeaponStats
+            {
+                displayName = "Ракеты", fireInterval = 0.55f, damage = 48f, spread = 1.5f, range = 220f, heatPerShot = 0.27f, knockback = 7f,
+                heavy = true, projectile = true, projectileSpeed = 95f, splashRadius = 6.5f, homing = 40f,
+                tracerColor = new Color(1f, 0.45f, 0.1f)
+            };
+            public WeaponStats railgun = new WeaponStats
+            {
+                displayName = "Рейлган", fireInterval = 1.3f, damage = 60f, spread = 0f, range = 260f, falloffStart = 1f, heatPerShot = 0.42f,
+                knockback = 4f, heavy = true, pierce = true, tracerColor = new Color(0.3f, 0.9f, 1f), tracerWidth = 0.22f, tracerTime = 0.3f
+            };
+            public WeaponStats minigun = new WeaponStats
+            {
+                displayName = "Миниган", fireInterval = 0.04f, damage = 2.6f, spread = 1.6f, range = 95f, heatPerShot = 0.018f,
+                knockback = 0.1f, spinUp = 0.45f, tracerColor = new Color(1f, 0.95f, 0.6f), tracerWidth = 0.05f
+            };
+
+            public WeaponStats Get(WeaponType type) => type switch
+            {
+                WeaponType.MachineGun => machineGun,
+                WeaponType.Shotgun => shotgun,
+                WeaponType.Rockets => rockets,
+                WeaponType.Railgun => railgun,
+                WeaponType.Minigun => minigun,
+                _ => null
+            };
+        }
+
+        public WeaponTuning weapons = new WeaponTuning();
         public NitroTuning nitro = new NitroTuning();
         public AudioTuning audio = new AudioTuning();
         public EconomyTuning economy = new EconomyTuning();

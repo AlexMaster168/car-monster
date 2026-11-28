@@ -37,6 +37,14 @@ namespace CarMonster
             _resetAt = Time.time + resetDelay;
         }
 
+        /// <summary>Попадание из оружия или взрыв.</summary>
+        public void Knock(Vector3 velocityChange)
+        {
+            _body.AddForce(velocityChange, ForceMode.VelocityChange);
+            _body.AddTorque(Random.onUnitSphere * velocityChange.magnitude * 0.5f, ForceMode.VelocityChange);
+            _resetAt = Time.time + resetDelay;
+        }
+
         private void Update()
         {
             if (_resetAt < 0f || Time.time < _resetAt) return;
