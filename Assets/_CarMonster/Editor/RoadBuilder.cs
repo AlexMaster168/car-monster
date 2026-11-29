@@ -2,6 +2,12 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+#if UNITY_6000_0_OR_NEWER
+using PhysicsMaterialType = UnityEngine.PhysicsMaterial;
+#else
+using PhysicsMaterialType = UnityEngine.PhysicMaterial;
+using PhysicsMaterialCombine = UnityEngine.PhysicMaterialCombine;
+#endif
 
 namespace CarMonster.EditorTools
 {
@@ -149,6 +155,69 @@ namespace CarMonster.EditorTools
         }
 
         /// <summary>Отбойники: внешний край поворотов и оба края эстакад.</summary>
+        /// <summary>
+        /// Невидимые бортики по обоим краям всей трассы (за видимыми отбойниками): высокие, без трения,
+        /// на слое Ignore Raycast. Держат машины на трассе и в прыжках, и на эстакадах.
+        /// </summary>
+        public static int BuildBoundary(Transform parent, List<Sample> s, float halfWidth)
+        {
+            var root = new GameObject("Boundary");
+            root.transform.SetParent(parent, false);
+            root.layer = CarMonster.TrackBoundary.Layer;
+            PhysicsMaterialType slick = BoundaryMaterial();
+
+            const float height = 18f;
+            const float below = 3f;
+            float offset = halfWidth + CurbWidth + 1.2f;
+            int count = 0;
+            for (int i = 0; i + 2 < s.Count; i += 2)
+            {
+                Sample a = s[i], b = s[i + 2];
+                Vector3 flat = Vector3.ProjectOnPlane(b.c - a.c, Vector3.up);
+                if (flat.sqrMagnitude < 0.01f) continue;
+                Vector3 fwd = flat.normalized;
+                Vector3 right = Vector3.Cross(Vector3.up, fwd);
+                Quaternion rot = Quaternion.LookRotation(fwd, Vector3.up);
+                Vector3 mid = (a.c + b.c) * 0.5f;
+                float len = flat.magnitude + 0.6f;
+                float baseY = Mathf.Min(a.c.y, b.c.y) - below;
+
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var go = new GameObject("BoundaryWall");
+                    go.transform.SetParent(root.transform, false);
+                    go.layer = CarMonster.TrackBoundary.Layer;
+                    Vector3 pos = mid + right * (side * offset);
+                    pos.y = baseY + height * 0.5f;
+                    go.transform.SetPositionAndRotation(pos, rot);
+                    var box = go.AddComponent<BoxCollider>();
+                    box.size = new Vector3(1f, height, len);
+                    box.sharedMaterial = slick;
+                    go.AddComponent<CarMonster.TrackBoundary>();
+                    go.isStatic = true;
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private static PhysicsMaterialType BoundaryMaterial()
+        {
+            const string path = "Assets/_CarMonster/Materials/PM_Boundary.asset";
+            var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterialType>(path);
+            if (mat != null) return mat;
+            mat = new PhysicsMaterialType("Boundary")
+            {
+                dynamicFriction = 0f,
+                staticFriction = 0f,
+                bounciness = 0f,
+                frictionCombine = PhysicsMaterialCombine.Minimum,
+                bounceCombine = PhysicsMaterialCombine.Minimum
+            };
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
         public static int BuildBarriers(Transform parent, List<Sample> s, float halfWidth, Material a, Material b,
             float cornerThreshold = 7f, float elevatedThreshold = 2.5f)
         {

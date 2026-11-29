@@ -121,6 +121,12 @@ namespace CarMonster.EditorTools
             float r = loc.cornerRadius;
             const float step = 10f;
 
+            if (loc.layout == TrackLayout.Spline)
+            {
+                points = SplinePoints(loc, out _);
+                goto elevate;
+            }
+
             for (float z = -half; z < half; z += step) points.Add(new Vector3(r, 0f, z));
             for (float a = 0f; a < 180f; a += 6f)
             {
@@ -138,6 +144,7 @@ namespace CarMonster.EditorTools
                 points.Add(new Vector3(Mathf.Cos(rad) * r, 0f, -half + Mathf.Sin(rad) * r));
             }
 
+        elevate:
             ApplyElevation(points, loc);
 
             var transforms = new Transform[points.Count];
@@ -164,8 +171,7 @@ namespace CarMonster.EditorTools
             for (int i = 1; i < points.Count; i++) dist[i] = dist[i - 1] + Vector3.Distance(points[i - 1], points[i]);
             float total = dist[points.Count - 1] + Vector3.Distance(points[points.Count - 1], points[0]);
             float flatEnd = loc.straightLength + 10f;
-            float backStart = loc.straightLength + Mathf.PI * loc.cornerRadius;
-            float backEnd = backStart + loc.straightLength;
+            FeatureRange(loc, out float backStart, out float backEnd);
 
             for (int i = 0; i < points.Count; i++)
             {
@@ -199,7 +205,8 @@ namespace CarMonster.EditorTools
             string id = loc.sceneName;
             float half = loc.straightLength * 0.5f;
             float straight = loc.straightLength;
-            float backStraight = straight + Mathf.PI * loc.cornerRadius;
+            FeatureRange(loc, out float backStraight, out float backEnd);
+            float backLength = backEnd - backStraight;
 
             // ---- Пропасть поперёк стартовой прямой ----
             var gaps = new List<Vector2>();
@@ -258,11 +265,25 @@ namespace CarMonster.EditorTools
             Material block = Mat("Concrete", new Color(0.6f, 0.6f, 0.62f), 0f, 0.2f);
             Obstacle(parent, circuit, straight * 0.66f, 6f, block);
             Obstacle(parent, circuit, straight * 0.66f + 15f, -6f, block);
-            Obstacle(parent, circuit, backStraight + straight * 0.55f, 0f, block);
+            Obstacle(parent, circuit, backStraight + backLength * 0.55f, 0f, block);
 
             BuildBoostPads(parent, circuit, loc, gaps);
             BuildProps(parent, samples, loc);
-            if (loc.tunnel) BuildTunnel(parent, samples, loc, backStraight + straight * 0.2f, backStraight + straight * 0.45f);
+            if (loc.tunnel) BuildTunnel(parent, samples, loc, backStraight + backLength * 0.2f, backStraight + backLength * 0.45f);
+            if (loc.chasm && loc.lavaInChasm)
+            {
+                Material lava = Mat("Lava", new Color(1f, 0.28f, 0.03f), 0f, 0.6f, new Color(1f, 0.22f, 0.02f) * 1.4f);
+                VisualBox(parent, "LavaLake", new Vector3(0f, -24f, (_chasmZ0 + _chasmZ1) * 0.5f), Quaternion.identity,
+                    new Vector3(2000f, 1f, _chasmZ1 - _chasmZ0 + 2f), lava).isStatic = true;
+            }
+
+            // Невидимые бортики: с трассы нельзя вылететь вбок ни игроку, ни ботам.
+            RoadBuilder.BuildBoundary(road.transform, samples, RoadWidth * 0.5f);
+
+            // Бонусы: не ставим на трамплины, блоки и стартовую решётку.
+            var reserved = new List<float> { 150f, backStraight + 30f, straight * 0.66f, straight * 0.66f + 15f, backStraight + backLength * 0.55f };
+            reserved.Add(loc.chasm ? gaps[0].x - 11f : straight - 120f);
+            BuildPickups(parent, samples, loc, gaps, reserved);
 
             var deco = new GameObject("Decor");
             deco.transform.SetParent(parent, false);
@@ -270,6 +291,8 @@ namespace CarMonster.EditorTools
             {
                 case DecorStyle.DesertMesas: BuildMesas(deco.transform, circuit, loc); break;
                 case DecorStyle.PortContainers: BuildContainers(deco.transform, circuit, loc); break;
+                case DecorStyle.VolcanoSpires: BuildVolcano(deco.transform, circuit, loc); break;
+                case DecorStyle.JungleRuins: BuildJungle(deco.transform, circuit, loc); break;
                 default: BuildTowers(deco.transform, circuit, loc); break;
             }
         }
@@ -649,6 +672,298 @@ namespace CarMonster.EditorTools
             return cam;
         }
 #endif
+
+        // ---------- Spline layout ----------
+
+        /// <summary>
+        /// Замкнутый Catmull-Rom по loc.layoutPoints, пересэмплированный каждые 10 м.
+        /// cpDistances — дистанция вдоль трассы до каждой контрольной точки.
+        /// </summary>
+        public static List<Vector3> SplinePoints(LocationSO loc, out float[] cpDistances)
+        {
+            Vector2[] cp = loc.layoutPoints;
+            int n = cp.Length;
+            const int perSegment = 24;
+            var dense = new List<Vector3>(n * perSegment);
+            var cpIndex = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                cpIndex[i] = dense.Count;
+                Vector2 p0 = cp[(i - 1 + n) % n], p1 = cp[i], p2 = cp[(i + 1) % n], p3 = cp[(i + 2) % n];
+                for (int k = 0; k < perSegment; k++)
+                {
+                    float t = k / (float)perSegment;
+                    float t2 = t * t, t3 = t2 * t;
+                    Vector2 q = 0.5f * (2f * p1 + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
+                    dense.Add(new Vector3(q.x, 0f, q.y));
+                }
+            }
+
+            var acc = new float[dense.Count + 1];
+            for (int i = 1; i <= dense.Count; i++)
+                acc[i] = acc[i - 1] + Vector3.Distance(dense[i - 1], dense[i % dense.Count]);
+            float total = acc[dense.Count];
+
+            cpDistances = new float[n];
+            for (int i = 0; i < n; i++) cpDistances[i] = acc[cpIndex[i]];
+
+            const float step = 10f;
+            var result = new List<Vector3>();
+            int j = 0;
+            for (float d = 0f; d < total - step * 0.5f; d += step)
+            {
+                while (j < dense.Count - 1 && acc[j + 1] < d) j++;
+                float segLen = acc[j + 1] - acc[j];
+                float u = segLen > 0.001f ? (d - acc[j]) / segLen : 0f;
+                result.Add(Vector3.Lerp(dense[j], dense[(j + 1) % dense.Count], u));
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Участок трассы под гребни, тоннель, третий трамплин и блок: у овала — обратная прямая,
+        /// у сплайна — между контрольными точками featureFrom и featureTo.
+        /// </summary>
+        public static void FeatureRange(LocationSO loc, out float from, out float to)
+        {
+            if (loc.layout == TrackLayout.Spline && loc.layoutPoints != null && loc.layoutPoints.Length > 3)
+            {
+                SplinePoints(loc, out float[] cp);
+                from = cp[Mathf.Clamp(loc.featureFrom, 0, cp.Length - 1)];
+                to = cp[Mathf.Clamp(loc.featureTo, 0, cp.Length - 1)];
+                return;
+            }
+            from = loc.straightLength + Mathf.PI * loc.cornerRadius;
+            to = from + loc.straightLength;
+        }
+
+        // ---------- Pickups ----------
+
+        private static void BuildPickups(Transform parent, List<RoadBuilder.Sample> samples, LocationSO loc,
+            List<Vector2> gaps, List<float> reserved)
+        {
+            if (loc.pickupRows <= 0 || samples.Count == 0) return;
+            var root = new GameObject("Pickups");
+            root.transform.SetParent(parent, false);
+            GameBalanceSO balance = CarRoster.GetOrCreateBalance();
+            Material bubble = ParticleMat("ShieldBubble", new Color(0.3f, 0.95f, 1f, 0.35f));
+            bubble.SetTexture("_BaseMap", null);
+            EditorUtility.SetDirty(bubble);
+
+            float length = samples[samples.Count - 1].d;
+            float[] lanes = { -6f, 0f, 6f };
+            int placed = 0;
+            for (int row = 0; row < loc.pickupRows; row++)
+            {
+                float target = 110f + (length - 160f) * row / loc.pickupRows;
+                int index = FindPickupSample(samples, target, gaps, reserved);
+                if (index < 0) continue;
+                RoadBuilder.Sample s = samples[index];
+                for (int k = 0; k < lanes.Length; k++)
+                {
+                    var type = (PickupType)((row * 3 + k) % 5);
+                    Vector3 pos = s.c + s.right * lanes[k] + s.up * 1.3f;
+                    BuildPickup(root.transform, type, pos, Quaternion.LookRotation(s.fwd, s.up), balance, bubble, placed++);
+                }
+            }
+        }
+
+        /// <summary>Ровный участок рядом с target: без пропастей, трамплинов и крутых поворотов.</summary>
+        private static int FindPickupSample(List<RoadBuilder.Sample> samples, float target, List<Vector2> gaps, List<float> reserved)
+        {
+            // Первый почти прямой участок после target; если такого нет — самый пологий в окне.
+            int best = -1;
+            float bestCurv = float.MaxValue;
+            for (int i = 0; i < samples.Count; i++)
+            {
+                RoadBuilder.Sample s = samples[i];
+                if (s.d < target || s.d > target + 220f || s.gap) continue;
+                bool blocked = false;
+                foreach (Vector2 g in gaps)
+                    if (s.d > g.x - 80f && s.d < g.y + 25f) blocked = true;
+                foreach (float r in reserved)
+                    if (Mathf.Abs(s.d - r) < 28f) blocked = true;
+                if (blocked) continue;
+                float curv = Mathf.Abs(s.curvature);
+                if (curv <= 5f) return i;
+                if (curv < bestCurv)
+                {
+                    bestCurv = curv;
+                    best = i;
+                }
+            }
+            return bestCurv < 12f ? best : -1;
+        }
+
+        private static void BuildPickup(Transform parent, PickupType type, Vector3 pos, Quaternion rot, GameBalanceSO balance,
+            Material bubble, int index)
+        {
+            Color c = TrackPickup.ColorOf(type);
+            Material glow = Mat("Pickup_" + type, c, 0.2f, 0.8f, c * 0.9f);
+            Material dark = Mat("PickupDark", new Color(0.08f, 0.08f, 0.1f), 0.5f, 0.6f);
+
+            var go = new GameObject($"Pickup_{index:00}_{type}");
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(pos, rot);
+            var trigger = go.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 2.2f;
+
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(go.transform, false);
+            Transform v = visual.transform;
+            switch (type)
+            {
+                case PickupType.Repair: // зелёный крест
+                    LocalPrim(v, PrimitiveType.Cube, Vector3.zero, Quaternion.identity, new Vector3(1.4f, 0.42f, 0.42f), glow);
+                    LocalPrim(v, PrimitiveType.Cube, Vector3.zero, Quaternion.identity, new Vector3(0.42f, 1.4f, 0.42f), glow);
+                    break;
+                case PickupType.Nitro: // синяя канистра
+                    LocalPrim(v, PrimitiveType.Cylinder, Vector3.zero, Quaternion.identity, new Vector3(0.7f, 0.55f, 0.7f), glow);
+                    LocalPrim(v, PrimitiveType.Cylinder, new Vector3(0f, 0.68f, 0f), Quaternion.identity, new Vector3(0.3f, 0.14f, 0.3f), dark);
+                    LocalPrim(v, PrimitiveType.Cube, new Vector3(0f, 0f, 0.36f), Quaternion.identity, new Vector3(0.35f, 0.5f, 0.04f), dark);
+                    break;
+                case PickupType.Shield: // голубая сфера с кольцом
+                    LocalPrim(v, PrimitiveType.Sphere, Vector3.zero, Quaternion.identity, Vector3.one * 1.1f, glow);
+                    LocalPrim(v, PrimitiveType.Cylinder, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.6f, 0.03f, 1.6f), dark);
+                    break;
+                case PickupType.Rage: // красная звезда-шипы
+                    LocalPrim(v, PrimitiveType.Cube, Vector3.zero, Quaternion.Euler(45f, 0f, 45f), Vector3.one * 0.85f, glow);
+                    LocalPrim(v, PrimitiveType.Cube, Vector3.zero, Quaternion.Euler(0f, 45f, 0f), Vector3.one * 0.85f, glow);
+                    break;
+                default: // золотые часы
+                    LocalPrim(v, PrimitiveType.Cylinder, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.3f, 0.08f, 1.3f), glow);
+                    LocalPrim(v, PrimitiveType.Cube, new Vector3(0f, 0.22f, 0.1f), Quaternion.identity, new Vector3(0.08f, 0.45f, 0.04f), dark);
+                    LocalPrim(v, PrimitiveType.Cube, new Vector3(0.15f, 0f, 0.1f), Quaternion.identity, new Vector3(0.32f, 0.08f, 0.04f), dark);
+                    break;
+            }
+            // Светящееся кольцо-подложка на асфальте.
+            LocalPrim(go.transform, PrimitiveType.Cylinder, new Vector3(0f, -1.22f, 0f), Quaternion.identity, new Vector3(2.4f, 0.02f, 2.4f), glow);
+
+            go.AddComponent<TrackPickup>().EditorSetup(type, balance, v, bubble);
+        }
+
+        private static GameObject LocalPrim(Transform parent, PrimitiveType type, Vector3 localPos, Quaternion localRot, Vector3 scale, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = scale;
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
+        // ---------- New decor ----------
+
+        private static void BuildVolcano(Transform parent, WaypointCircuit circuit, LocationSO loc)
+        {
+            Material basalt = Mat("Basalt_" + loc.sceneName, loc.decorColor, 0.1f, 0.25f);
+            Material basaltDark = Mat("BasaltDark_" + loc.sceneName, loc.decorColor * 0.6f, 0.1f, 0.2f);
+            Material lava = Mat("Lava", new Color(1f, 0.28f, 0.03f), 0f, 0.6f, new Color(1f, 0.22f, 0.02f) * 1.4f);
+            var rng = new System.Random(53);
+            for (float d = 0f; d < circuit.Length; d += 32f)
+            {
+                float side = rng.NextDouble() > 0.5 ? 1f : -1f;
+                SideOf(circuit, d, side, 18f + (float)rng.NextDouble() * 40f, out Vector3 pos, out Quaternion rot);
+                // Базальтовые шпили, слегка наклонённые.
+                float h = 14f + (float)rng.NextDouble() * 38f;
+                Quaternion tilt = Quaternion.Euler((float)rng.NextDouble() * 10f - 5f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 10f - 5f);
+                VisualBox(parent, "Spire", pos + Vector3.up * (h * 0.5f), tilt, new Vector3(5f, h, 5f), basalt).isStatic = true;
+                VisualBox(parent, "SpireTip", pos + tilt * Vector3.up * (h * 0.5f) + Vector3.up * (h * 0.5f + 1.5f), tilt,
+                    new Vector3(3f, 3f, 3f), basaltDark).isStatic = true;
+
+                // Лавовые озёра и трещины у обочин.
+                if (rng.NextDouble() < 0.45)
+                {
+                    SideOf(circuit, d + 14f, -side, 14f + (float)rng.NextDouble() * 25f, out Vector3 lpos, out Quaternion lrot);
+                    float w = 8f + (float)rng.NextDouble() * 18f;
+                    VisualBox(parent, "LavaPool", lpos + Vector3.up * 0.05f, lrot * Quaternion.Euler(0f, (float)rng.NextDouble() * 60f, 0f),
+                        new Vector3(w, 0.1f, w * 0.6f), lava).isStatic = true;
+                    VisualBox(parent, "LavaRim", lpos + Vector3.up * 0.02f, lrot, new Vector3(w + 3f, 0.08f, w * 0.6f + 3f), basaltDark).isStatic = true;
+                }
+            }
+
+            // Вулкан на горизонте: ступенчатый конус с лавовой шапкой.
+            var center = new Vector3(-loc.straightLength * 0.9f, 0f, loc.straightLength * 1.4f);
+            for (int i = 0; i < 6; i++)
+            {
+                float size = 260f - i * 40f;
+                VisualBox(parent, "Volcano", center + Vector3.up * (12f + i * 24f), Quaternion.Euler(0f, i * 12f, 0f),
+                    new Vector3(size, 24f, size), i % 2 == 0 ? basalt : basaltDark).isStatic = true;
+            }
+            VisualBox(parent, "VolcanoLava", center + Vector3.up * 146f, Quaternion.identity, new Vector3(50f, 4f, 50f), lava).isStatic = true;
+        }
+
+        private static void BuildJungle(Transform parent, WaypointCircuit circuit, LocationSO loc)
+        {
+            Material trunk = Mat("Trunk", new Color(0.35f, 0.22f, 0.12f), 0f, 0.2f);
+            Material leaves = Mat("Leaves_" + loc.sceneName, loc.decorColor, 0f, 0.3f);
+            Material leavesDark = Mat("LeavesDark_" + loc.sceneName, loc.decorColor * 0.65f, 0f, 0.3f);
+            Material stone = Mat("RuinStone", new Color(0.55f, 0.55f, 0.45f), 0f, 0.15f);
+            Material moss = Mat("Moss", new Color(0.2f, 0.4f, 0.15f), 0f, 0.2f);
+            Material glow = Mat("Glow_" + loc.sceneName, loc.glowColor, 0f, 0.5f, loc.glowColor * 2.5f);
+            var rng = new System.Random(67);
+
+            for (float d = 0f; d < circuit.Length; d += 11f)
+            {
+                float side = (int)(d / 11f) % 2 == 0 ? 1f : -1f;
+                SideOf(circuit, d, side, 6f + (float)rng.NextDouble() * 30f, out Vector3 pos, out _);
+                float h = 7f + (float)rng.NextDouble() * 9f;
+                VisualPrim(parent, PrimitiveType.Cylinder, "Trunk", pos + Vector3.up * (h * 0.5f), Quaternion.identity, new Vector3(0.8f, h * 0.5f, 0.8f), trunk);
+                float crown = 5f + (float)rng.NextDouble() * 4f;
+                VisualPrim(parent, PrimitiveType.Sphere, "Crown", pos + Vector3.up * (h + crown * 0.3f), Quaternion.identity,
+                    new Vector3(crown, crown * 0.7f, crown), rng.NextDouble() > 0.5 ? leaves : leavesDark);
+
+                // Руины: обломки колонн у дороги.
+                if ((int)(d / 11f) % 7 == 0)
+                {
+                    SideOf(circuit, d + 5f, -side, 5f, out Vector3 rpos, out Quaternion rrot);
+                    float ch = 3f + (float)rng.NextDouble() * 5f;
+                    VisualBox(parent, "RuinColumn", rpos + Vector3.up * (ch * 0.5f), rrot, new Vector3(1.6f, ch, 1.6f), stone).isStatic = true;
+                    VisualBox(parent, "RuinMoss", rpos + Vector3.up * (ch + 0.15f), rrot, new Vector3(1.8f, 0.3f, 1.8f), moss).isStatic = true;
+                }
+            }
+
+            // Ступенчатые пирамиды вдали со светящимися алтарями.
+            // За габаритом трассы, чтобы ни одна пирамида не встала на дорогу.
+            var bounds = new Bounds(circuit.GetPoint(0f), Vector3.zero);
+            for (float d = 0f; d < circuit.Length; d += 20f) bounds.Encapsulate(circuit.GetPoint(d));
+            Vector3[] spots =
+            {
+                new Vector3(bounds.min.x - 140f, 0f, bounds.center.z + 60f),
+                new Vector3(bounds.max.x + 140f, 0f, bounds.center.z - 80f),
+                new Vector3(bounds.center.x - 60f, 0f, bounds.max.z + 150f),
+                new Vector3(bounds.center.x + 90f, 0f, bounds.min.z - 150f)
+            };
+            for (int k = 0; k < spots.Length; k++)
+            {
+                Vector3 ppos = spots[k];
+                Quaternion prot = Quaternion.Euler(0f, k * 20f, 0f);
+                for (int i = 0; i < 6; i++)
+                {
+                    float size = 70f - i * 11f;
+                    VisualBox(parent, "Pyramid", ppos + Vector3.up * (4f + i * 8f), prot, new Vector3(size, 8f, size), i % 2 == 0 ? stone : moss).isStatic = true;
+                }
+                VisualBox(parent, "Altar", ppos + Vector3.up * 50f, prot, new Vector3(8f, 4f, 8f), glow).isStatic = true;
+            }
+        }
+
+        private static GameObject VisualPrim(Transform parent, PrimitiveType type, string name, Vector3 position, Quaternion rotation, Vector3 scale, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, true);
+            go.transform.SetPositionAndRotation(position, rotation);
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            go.isStatic = true;
+            return go;
+        }
 
         // ---------- Helpers ----------
 

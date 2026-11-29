@@ -19,7 +19,9 @@ namespace CarMonster
         Street,
         Race,
         Hyper,
-        ArmoredSpecial
+        ArmoredSpecial,
+        /// <summary>Премиум: только для игрока (ботам не выдаётся), очень быстрые и почти неубиваемые.</summary>
+        Premium
     }
 
     public enum EngineType

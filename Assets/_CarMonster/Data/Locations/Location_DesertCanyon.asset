@@ -30,6 +30,10 @@ MonoBehaviour:
     bars: 32
     seed: 23
     swing: 0.12
+  layout: 0
+  layoutPoints: []
+  featureFrom: 0
+  featureTo: 0
   straightLength: 640
   cornerRadius: 170
   sBendAmplitude: 55
@@ -44,6 +48,8 @@ MonoBehaviour:
   chasmLength: 18
   tunnel: 0
   boostPads: 6
+  pickupRows: 6
+  lavaInChasm: 0
   propDensity: 1.2
   barrierColorA: {r: 0.85, g: 0.1, b: 0.1, a: 1}
   barrierColorB: {r: 0.92, g: 0.92, b: 0.92, a: 1}

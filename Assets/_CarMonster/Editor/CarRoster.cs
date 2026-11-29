@@ -375,6 +375,48 @@ namespace CarMonster.EditorTools
                 driftPower = 72f, driftGrip = 2.6f, driftRetention = 0.85f, mass = 1360f, ram = 0.95f, durability = 85f, armor = 0.05f,
                 nitroForce = 1.2f, engine = Eng(EngineType.V8, 8500f, 7, 0.6f, 0.35f, 1f, 0.8f)
             },
+            // ---------------- Premium: быстрые, мощные, почти неубиваемые, послушный руль ----------------
+            new Preset
+            {
+                code = "TBL-V16", name = "Molsheim Tourbillon", inspiredBy = "Bugatti Tourbillon", carClass = CarClass.Hyper, tier = CarTier.Premium,
+                price = 600000, style = BodyStyle.Hyper, weapon = WeaponType.Rockets, weaponDamage = 1.5f,
+                description = "Премиум. Гибридный V16: 420 км/ч, броня 75% и ракеты с полуторным уроном. Руль прощает всё.",
+                color = new Color(0.1f, 0.2f, 0.6f), accent = new Color(0.9f, 0.75f, 0.3f), spd = 5, acc = 5, hnd = 5, tgh = 5,
+                maxKmh = 420f, accel = 34f, launch = 1.2f, steerLow = 140f, steerHigh = 88f, grip = 17f,
+                driftPower = 95f, driftGrip = 2.4f, driftRetention = 0.95f, mass = 2400f, ram = 2.6f, durability = 800f, armor = 0.75f,
+                nitroCap = 110f, nitroCharge = 1.5f, nitroForce = 1.3f, engine = Eng(EngineType.W16, 9000f, 8, 0.85f, 0.05f, 0f, 0.4f, 1.05f)
+            },
+            new Preset
+            {
+                code = "BTS-EV", name = "Turin Battista", inspiredBy = "Pininfarina Battista", carClass = CarClass.Hyper, tier = CarTier.Premium,
+                price = 700000, style = BodyStyle.Hyper, weapon = WeaponType.Railgun, weaponDamage = 1.5f,
+                description = "Премиум. 1900 электрических сил: самый резкий старт в игре, рейлган ×1.5 и броня 75%.",
+                color = new Color(0.92f, 0.92f, 0.95f), accent = new Color(0.1f, 0.75f, 1f), spd = 5, acc = 5, hnd = 5, tgh = 5,
+                maxKmh = 415f, accel = 40f, launch = 2f, steerLow = 142f, steerHigh = 90f, grip = 17.5f,
+                driftPower = 92f, driftGrip = 2.5f, driftRetention = 0.95f, mass = 2500f, ram = 2.6f, durability = 820f, armor = 0.75f,
+                nitroCap = 110f, nitroCharge = 1.5f, nitroForce = 1.3f, engine = Eng(EngineType.Electric, 22000f, 1, 0.85f, 0f, 0f, 0f, 1.2f)
+            },
+            new Preset
+            {
+                code = "SPT-HY", name = "Papaya Speedtail", inspiredBy = "McLaren Speedtail", carClass = CarClass.Hyper, tier = CarTier.Premium,
+                price = 800000, style = BodyStyle.Hyper, weapon = WeaponType.Minigun, weaponDamage = 1.5f,
+                description = "Премиум. Обтекаемая гиперкапля: 430 км/ч, миниган ×1.5 и броня 78%. Сносит всё на своём пути.",
+                color = new Color(0.25f, 0.28f, 0.32f), accent = new Color(1f, 0.5f, 0.05f), spd = 5, acc = 5, hnd = 5, tgh = 5,
+                maxKmh = 430f, accel = 36f, launch = 1f, steerLow = 138f, steerHigh = 86f, grip = 17f,
+                driftPower = 92f, driftGrip = 2.4f, driftRetention = 0.95f, mass = 2450f, ram = 2.8f, durability = 880f, armor = 0.78f,
+                nitroCap = 115f, nitroCharge = 1.5f, nitroForce = 1.3f, engine = Eng(EngineType.V8, 8500f, 7, 0.75f, 0.2f, 1f, 0.6f, 1.05f)
+            },
+            new Preset
+            {
+                code = "DSX-16", name = "Desert Sixteen", inspiredBy = "Devel Sixteen", carClass = CarClass.Hyper, tier = CarTier.Premium,
+                price = 1000000, style = BodyStyle.Hyper, weapon = WeaponType.Rockets, weaponDamage = 2f,
+                description = "Король премиума: V16 на 5000 сил, 450 км/ч, тысяча HP, броня 80% и двойной урон ракет.",
+                color = new Color(0.08f, 0.08f, 0.08f), accent = new Color(1f, 0.82f, 0.25f), spd = 5, acc = 5, hnd = 5, tgh = 5,
+                maxKmh = 450f, accel = 38f, launch = 1.4f, steerLow = 140f, steerHigh = 88f, grip = 18f,
+                driftPower = 95f, driftGrip = 2.4f, driftRetention = 0.95f, mass = 2600f, ram = 3f, durability = 1000f, armor = 0.8f,
+                nitroCap = 120f, nitroCharge = 1.6f, nitroForce = 1.35f, engine = Eng(EngineType.W16, 8000f, 7, 0.7f, 0.3f, 1f, 0.9f, 0.95f, 850f)
+            },
+
             // ---------------- Бронированные спец-машины с ковшом ----------------
             new Preset
             {

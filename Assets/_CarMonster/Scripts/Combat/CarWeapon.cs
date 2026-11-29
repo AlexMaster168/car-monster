@@ -46,9 +46,26 @@ namespace CarMonster
         public bool IsPlayer => CompareTag("Player");
         public Transform Muzzle => muzzle;
 
+        /// <summary>Маска попаданий без невидимых бортиков трассы.</summary>
+        public int HitMask => balance.weapons.hitMask & ~TrackBoundary.LayerMaskBit;
+
         /// <summary>Итоговый множитель урона: машина × (бот/игрок).</summary>
         public float DamageMultiplier =>
-            (Car.Data != null ? Car.Data.weaponDamageMultiplier : 1f) * (IsPlayer ? 1f : balance.weapons.botDamageMultiplier);
+            (Car.Data != null ? Car.Data.weaponDamageMultiplier : 1f) * (IsPlayer ? 1f : balance.weapons.botDamageMultiplier) *
+            (IsRaging ? balance.pickups.rageDamageMultiplier : 1f);
+
+        private float _rageUntil;
+
+        /// <summary>Ярость (бонус с трассы): двойной урон и без перегрева.</summary>
+        public bool IsRaging => Time.time < _rageUntil;
+        public float RageTimeLeft => Mathf.Max(0f, _rageUntil - Time.time);
+
+        public void ActivateRage(float seconds)
+        {
+            _rageUntil = Mathf.Max(_rageUntil, Time.time + seconds);
+            Heat01 = 0f;
+            Overheated = false;
+        }
 
         /// <summary>Принудительный огонь (тесты, скрипты). Складывается с вводом.</summary>
         public bool ForceFire { get; set; }
@@ -184,7 +201,7 @@ namespace CarMonster
 
         private bool HasLineOfSight(Vector3 origin, Vector3 direction, float distance, TakedownSystem target)
         {
-            int count = Physics.RaycastNonAlloc(origin, direction, HitBuffer, distance, balance.weapons.hitMask, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(origin, direction, HitBuffer, distance, HitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Rigidbody rb = HitBuffer[i].rigidbody;
@@ -224,7 +241,7 @@ namespace CarMonster
         {
             ShotsFired++;
             _lastShotTime = Time.time;
-            Heat01 += Stats.heatPerShot;
+            if (!IsRaging) Heat01 += Stats.heatPerShot;
             if (Heat01 >= 1f)
             {
                 Heat01 = 1f;
@@ -262,7 +279,7 @@ namespace CarMonster
 
         private void FireHitscan(Vector3 origin, Vector3 direction, float multiplier)
         {
-            int count = Physics.RaycastNonAlloc(origin, direction, HitBuffer, Stats.range, balance.weapons.hitMask, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(origin, direction, HitBuffer, Stats.range, HitMask, QueryTriggerInteraction.Ignore);
             SortByDistance(HitBuffer, count);
 
             Vector3 end = origin + direction * Stats.range;

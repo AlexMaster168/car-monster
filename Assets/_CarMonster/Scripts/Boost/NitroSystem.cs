@@ -9,7 +9,8 @@ namespace CarMonster
         Airtime,
         NearMiss,
         Takedown,
-        BoostPad
+        BoostPad,
+        Pickup
     }
 
     /// <summary>

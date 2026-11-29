@@ -19,7 +19,8 @@ namespace CarMonster
     {
         Checkpoint,
         Takedown,
-        Lap
+        Lap,
+        Pickup
     }
 
     /// <summary>
@@ -191,7 +192,8 @@ namespace CarMonster
             {
                 var pool = new List<CarDataSO>();
                 foreach (CarDataSO car in catalog.cars)
-                    if (car != null && car != Player.Data && car.prefab != null) pool.Add(car);
+                    // Премиум — только для игрока: почти неубиваемый бот убил бы гонку.
+                    if (car != null && car != Player.Data && car.prefab != null && car.tier != CarTier.Premium) pool.Add(car);
                 for (int i = 0; i < botCount && pool.Count > 0; i++)
                 {
                     int index = UnityEngine.Random.Range(0, pool.Count);
@@ -478,8 +480,26 @@ namespace CarMonster
                 if (body != null && !body.isKinematic) continue; // реквизит и обломки разлетятся сами
                 return true;
             }
+
+            // Машина стартует после сборки на 90 км/ч — впереди должно быть ~20 м без стен,
+            // иначе она соберётся перед той же стеной, в которую врезалась, и снова в неё въедет.
+            Vector3 forward = rotation * Vector3.forward;
+            count = Physics.BoxCastNonAlloc(position + rotation * Vector3.up * 0.9f, new Vector3(1.2f, 0.4f, 0.5f), forward,
+                _castBuffer, rotation, RespawnLookAhead, respawnBlockMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _castBuffer[i];
+                if (hit.distance <= 0f) continue; // стартовые пересечения уже проверил OverlapBox
+                Rigidbody body = hit.rigidbody;
+                if (body == self.Body || (body != null && !body.isKinematic)) continue;
+                if (hit.normal.y > 0.5f) continue; // подъём дороги и трамплины — не стена
+                return true;
+            }
             return false;
         }
+
+        private const float RespawnLookAhead = 20f;
+        private readonly RaycastHit[] _castBuffer = new RaycastHit[16];
 
         // ---------- Flow ----------
 

@@ -444,7 +444,7 @@ namespace CarMonster.Tests
         [UnityTest]
         public IEnumerator All_Locations_Load_With_Music()
         {
-            string[] scenes = { "Loc_NeonCity", "Loc_DesertCanyon", "Loc_ArcticPort" };
+            string[] scenes = { "Loc_NeonCity", "Loc_DesertCanyon", "Loc_ArcticPort", "Loc_MagmaRift", "Loc_EmeraldJungle" };
             foreach (string scene in scenes)
             {
                 yield return LoadRace("R35-GT", scene, false);
@@ -482,7 +482,7 @@ namespace CarMonster.Tests
         {
             yield return LoadRace("R35-GT", MainScene, false);
             CarDataSO[] cars = _manager.Catalog.cars;
-            Assert.GreaterOrEqual(cars.Length, 39, "Ростер расширен до 39 машин");
+            Assert.GreaterOrEqual(cars.Length, 43, "39 машин + 4 премиум");
             var types = new System.Collections.Generic.HashSet<WeaponType>();
             foreach (CarDataSO car in cars)
             {
@@ -586,6 +586,169 @@ namespace CarMonster.Tests
             Debug.Log($"[Test] bot {weapon.Type}: shots {weapon.ShotsFired}, player hp {td.Health:0}/{td.MaxHealth:0}");
             Assert.Greater(weapon.ShotsFired, 0, "Бот стреляет, когда игрок в прицеле");
             Assert.IsTrue(td.Health < td.MaxHealth || td.IsWrecked, "Бот попадает по игроку");
+        }
+
+        // ---------- Новые карты, бонусы, бортики, премиум ----------
+
+        [UnityTest]
+        public IEnumerator New_Spline_Maps_Are_Drivable_By_AI()
+        {
+            foreach (string scene in new[] { "Loc_MagmaRift", "Loc_EmeraldJungle" })
+            {
+                yield return LoadRace("R35-GT", scene);
+                Assert.AreEqual(TrackLayout.Spline, _manager.Location.layout);
+                _player.GetComponent<TakedownSystem>().SetInvulnerable(60f);
+                foreach (ArcadeCarController racer in _manager.Racers)
+                    if (racer.TryGetComponent(out CarWeapon gun)) gun.enabled = false;
+                _input.Set(0f, 0f, false);
+                yield return WaitSeconds(16f);
+
+                int driving = 0;
+                foreach (ArcadeCarController racer in _manager.Racers)
+                {
+                    if (racer == _player) continue;
+                    float progress = racer.GetComponent<RacerAI>().TotalDistance;
+                    Debug.Log($"[Test] {scene} {racer.name}: {progress:0} m");
+                    if (progress > 600f) driving++;
+                }
+                Assert.GreaterOrEqual(driving, 3, $"{scene}: боты должны уверенно ехать по сплайн-трассе");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Pickups_Apply_All_Five_Effects()
+        {
+            yield return LoadRace("R35-GT");
+            ParkBotsAndPlaceTarget(null, 0f);
+            TrackPickup[] all = Object.FindObjectsByType<TrackPickup>(FindObjectsSortMode.None);
+            Assert.GreaterOrEqual(all.Length, 15, "На трассе есть ряды бонусов");
+            var byType = new System.Collections.Generic.Dictionary<PickupType, TrackPickup>();
+            foreach (TrackPickup p in all)
+                if (!byType.ContainsKey(p.Type)) byType[p.Type] = p;
+            Assert.AreEqual(5, byType.Count, "Все 5 типов бонусов на трассе");
+
+            var td = _player.GetComponent<TakedownSystem>();
+            var nitro = _player.GetComponent<NitroSystem>();
+            var weapon = _player.GetComponent<CarWeapon>();
+            _input.Set(0f, 0f, false);
+
+            // Ремонт.
+            td.ReceiveHit(null, 70f, _player.transform.position, _player.transform.forward, false);
+            float hurt = td.Health;
+            yield return DriveInto(byType[PickupType.Repair]);
+            Assert.Greater(td.Health, hurt + 10f, "Ремонт лечит");
+
+            // Нитро.
+            nitro.ResetCharge(0f);
+            yield return DriveInto(byType[PickupType.Nitro]);
+            Assert.Greater(nitro.Charge, 0f, "Канистра даёт нитро");
+
+            // Щит.
+            yield return DriveInto(byType[PickupType.Shield]);
+            Assert.IsTrue(td.IsShielded, "Щит включился");
+            float before = td.Health;
+            td.ReceiveHit(null, 80f, _player.transform.position, _player.transform.forward, true);
+            Assert.AreEqual(before, td.Health, 0.001f, "Под щитом урон не проходит");
+
+            // Ярость.
+            float baseMultiplier = weapon.DamageMultiplier;
+            yield return DriveInto(byType[PickupType.Rage]);
+            Assert.IsTrue(weapon.IsRaging);
+            Assert.AreEqual(baseMultiplier * _manager.Balance.pickups.rageDamageMultiplier, weapon.DamageMultiplier, 0.001f);
+
+            // Часы.
+            float timeBefore = _manager.TimeLeft;
+            yield return DriveInto(byType[PickupType.Time]);
+            Assert.Greater(_manager.TimeLeft, timeBefore + _manager.Balance.pickups.timeBonus - 0.7f, "Часы дают время");
+
+            foreach (TrackPickup p in byType.Values)
+                Assert.IsFalse(p.IsAvailable, $"{p.Type}: после подбора бонус исчезает до респавна");
+        }
+
+        private IEnumerator DriveInto(TrackPickup pickup)
+        {
+            Transform t = pickup.transform;
+            _player.Teleport(t.position - t.up * 1.0f - t.forward * 1.5f, t.rotation);
+            float timeout = 1f;
+            while (pickup.IsAvailable && timeout > 0f)
+            {
+                timeout -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(pickup.IsAvailable, $"{pickup.Type}: машина не подобрала бонус");
+        }
+
+        [UnityTest]
+        public IEnumerator Invisible_Boundary_Keeps_Car_On_Track()
+        {
+            yield return LoadRace("R35-GT");
+            ParkBotsAndPlaceTarget(null, 0f);
+            _player.GetComponent<TakedownSystem>().SetInvulnerable(60f);
+            var nitro = _player.GetComponent<NitroSystem>();
+            nitro.ResetCharge(nitro.Capacity);
+            _input.Set(1f, 0f, false); // без руля: машина влетает в первый поворот на полной
+            _input.TapNitro();
+
+            float worst = 0f;
+            bool respawned = false;
+            float t = 0f;
+            while (t < 13f)
+            {
+                t += Time.deltaTime;
+                _manager.Circuit.DistanceToTrack(_player.Body.position, out float lateral, out _);
+                worst = Mathf.Max(worst, lateral);
+                respawned |= _manager.IsRespawning(_player);
+                yield return null;
+            }
+            Debug.Log($"[Test] boundary: worst lateral {worst:0.0} m, respawned {respawned}");
+            Assert.Less(worst, 3.5f, "Машина не вылетает за край трассы");
+            Assert.IsFalse(respawned, "Без вылета — без авто-возврата");
+        }
+
+        [UnityTest]
+        public IEnumerator Premium_Car_Survives_Wall_Crash_And_Bots_Never_Get_Premium()
+        {
+            yield return LoadRace("DSX-16", MainScene, false);
+            _manager.SetPreviewCar(_manager.Catalog.FindCar("DSX-16"));
+            yield return null;
+            _player = _manager.Player;
+            Assert.AreEqual(CarTier.Premium, _player.Data.tier);
+            RaceSession.BotCarCodes = null; // случайные боты из каталога
+            _manager.BeginRace();
+            yield return null;
+            foreach (ArcadeCarController racer in _manager.Racers)
+                if (racer != _player)
+                    Assert.AreNotEqual(CarTier.Premium, racer.Data.tier, $"{racer.name}: премиум достался боту");
+
+            _input = _player.gameObject.AddComponent<ScriptedInput>();
+            _player.SetInputSource(_input);
+            yield return WaitSeconds(_manager.Balance.timeAttack.countdownDuration + 0.3f);
+            ParkBotsAndPlaceTarget(null, 0f);
+            var td = _player.GetComponent<TakedownSystem>();
+            Transform p = _player.transform;
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.SetPositionAndRotation(p.position + p.forward * 105f + Vector3.up * 2f, p.rotation); // до трамплина (139 м)
+            wall.transform.localScale = new Vector3(40f, 6f, 2f);
+
+            var nitro = _player.GetComponent<NitroSystem>();
+            nitro.ResetCharge(nitro.Capacity);
+            _input.Set(1f, 0f, false);
+            yield return WaitSeconds(0.5f);
+            _input.TapNitro();
+            float topSpeed = 0f;
+            float timeout = 6f;
+            while (timeout > 0f && td.Health >= td.MaxHealth)
+            {
+                topSpeed = Mathf.Max(topSpeed, _player.SpeedKmh);
+                timeout -= Time.deltaTime;
+                yield return null;
+            }
+            yield return WaitSeconds(0.5f);
+            Debug.Log($"[Test] premium: top {topSpeed:0} km/h, hp {td.Health:0}/{td.MaxHealth:0}, wrecked {td.IsWrecked}");
+            Assert.Less(td.Health, td.MaxHealth, "Удар в стену был");
+            Assert.IsFalse(td.IsWrecked, "Премиум переживает лобовой в стену на скорости");
+            Assert.Greater(td.Health, td.MaxHealth * 0.8f, "Почти без урона");
+            Object.Destroy(wall);
         }
 
         // ---------- helpers ----------

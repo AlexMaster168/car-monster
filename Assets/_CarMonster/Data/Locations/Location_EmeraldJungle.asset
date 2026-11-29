@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f8ee40d3767af439167bfef8f6b604, type: 3}
+  m_Name: Location_EmeraldJungle
+  m_EditorClassIdentifier: 
+  displayName: Emerald Jungle
+  sceneName: Loc_EmeraldJungle
+  description: "\u0414\u0436\u0443\u043D\u0433\u043B\u0438 \u0441 \u0440\u0443\u0438\u043D\u0430\u043C\u0438:
+    \u043A\u0430\u043C\u0435\u043D\u043D\u044B\u0439 \u0442\u043E\u043D\u043D\u0435\u043B\u044C,
+    \u0442\u0435\u0445\u043D\u0438\u0447\u043D\u044B\u0435 \u0441\u0432\u044F\u0437\u043A\u0438
+    \u0441\u0440\u0435\u0434\u0438 \u0434\u0435\u0440\u0435\u0432\u044C\u0435\u0432
+    \u0438 \u043F\u0438\u0440\u0430\u043C\u0438\u0434\u044B \u043D\u0430 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0435."
+  musicClips: []
+  musicStyle:
+    genre: 0
+    bpm: 108
+    rootMidi: 43
+    scale: 3
+    progression: 00000000030000000400000003000000
+    bars: 32
+    seed: 61
+    swing: 0.05
+  layout: 1
+  layoutPoints:
+  - {x: 0, y: -250}
+  - {x: 0, y: -125}
+  - {x: 0, y: 0}
+  - {x: 0, y: 125}
+  - {x: 0, y: 250}
+  - {x: -20, y: 340}
+  - {x: -90, y: 390}
+  - {x: -185, y: 385}
+  - {x: -240, y: 300}
+  - {x: -210, y: 220}
+  - {x: -260, y: 140}
+  - {x: -340, y: 110}
+  - {x: -420, y: 60}
+  - {x: -440, y: -40}
+  - {x: -430, y: -160}
+  - {x: -420, y: -280}
+  - {x: -370, y: -370}
+  - {x: -280, y: -410}
+  - {x: -190, y: -385}
+  - {x: -105, y: -410}
+  - {x: -35, y: -370}
+  featureFrom: 12
+  featureTo: 16
+  straightLength: 500
+  cornerRadius: 100
+  sBendAmplitude: 0
+  sBendWaves: 0
+  hillHeight: 11
+  hillWaves: 3
+  crestHeight: 2.4
+  crestCount: 3
+  bankAngle: 10
+  chasm: 0
+  chasmAt: 0.47
+  chasmLength: 18
+  tunnel: 1
+  boostPads: 6
+  pickupRows: 7
+  lavaInChasm: 0
+  propDensity: 1.3
+  barrierColorA: {r: 0.2, g: 0.75, b: 0.3, a: 1}
+  barrierColorB: {r: 0.6, g: 0.58, b: 0.48, a: 1}
+  decor: 4
+  groundColor: {r: 0.18, g: 0.32, b: 0.12, a: 1}
+  roadColor: {r: 0.16, g: 0.14, b: 0.12, a: 1}
+  decorColor: {r: 0.18, g: 0.48, b: 0.16, a: 1}
+  glowColor: {r: 0.3, g: 1, b: 0.5, a: 1}
+  fogColor: {r: 0.55, g: 0.68, b: 0.5, a: 1}
+  fogStart: 90
+  fogEnd: 600
+  sunEuler: {x: 50, y: -120, z: 0}
+  sunColor: {r: 1, g: 0.95, b: 0.8, a: 1}
+  sunIntensity: 1.3
+  skyTint: {r: 0.4, g: 0.6, b: 0.45, a: 1}
+  groundHorizon: {r: 0.3, g: 0.4, b: 0.25, a: 1}
+  atmosphere: 1.2
+  skyExposure: 1.3
+  solidSky: 0
+  solidSkyColor: {r: 0.07, g: 0.04, b: 0.12, a: 1}

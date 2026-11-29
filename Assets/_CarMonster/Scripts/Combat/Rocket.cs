@@ -55,7 +55,7 @@ namespace CarMonster
             rocket._target = target;
             rocket._stats = stats;
             rocket._multiplier = multiplier;
-            rocket._mask = owner.Balance.weapons.hitMask;
+            rocket._mask = owner.HitMask;
             // Скорость машины по курсу ракеты + собственная: на 380 км/ч ракета всё равно обгоняет.
             float inherit = Mathf.Max(0f, Vector3.Dot(inheritVelocity, direction));
             rocket._velocity = direction * (inherit + stats.projectileSpeed);

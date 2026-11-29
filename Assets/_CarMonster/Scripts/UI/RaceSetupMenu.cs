@@ -253,6 +253,7 @@ namespace CarMonster
             CarTier.Street => "Street",
             CarTier.Race => "Race",
             CarTier.Hyper => "Hyper",
+            CarTier.Premium => "<color=#FFD24A>★ PREMIUM ★</color>",
             _ => "<color=#FFC93C>Armored Special</color>"
         };
 

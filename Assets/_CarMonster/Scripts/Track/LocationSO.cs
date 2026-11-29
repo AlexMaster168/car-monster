@@ -6,7 +6,17 @@ namespace CarMonster
     {
         CityTowers,
         DesertMesas,
-        PortContainers
+        PortContainers,
+        VolcanoSpires,
+        JungleRuins
+    }
+
+    public enum TrackLayout
+    {
+        /// <summary>Стадион: две прямые, два полукруга, S-связка на обратной прямой.</summary>
+        Oval,
+        /// <summary>Замкнутый сплайн по контрольным точкам: шпильки, связки, любые формы.</summary>
+        Spline
     }
 
     /// <summary>
@@ -28,6 +38,13 @@ namespace CarMonster
         public MusicStyle musicStyle = new MusicStyle();
 
         [Header("Track shape (сборщик сцены)")]
+        public TrackLayout layout = TrackLayout.Oval;
+        [Tooltip("Spline: контрольные точки (x, z). Первые точки — стартовая прямая вдоль +Z.")]
+        public Vector2[] layoutPoints = new Vector2[0];
+        [Tooltip("Spline: участок между этими контрольными точками получает гребни, тоннель и третий трамплин.")]
+        public int featureFrom;
+        public int featureTo;
+        [Tooltip("Длина стартовой прямой (для Spline — от первой точки до последней точки прямой).")]
         public float straightLength = 520f;
         public float cornerRadius = 140f;
         [Tooltip("Амплитуда S-связки на обратной прямой, м.")]
@@ -53,6 +70,10 @@ namespace CarMonster
         [Tooltip("Неоновый тоннель на обратной прямой.")]
         public bool tunnel;
         public int boostPads = 5;
+        [Tooltip("Рядов подбираемых бонусов на круг (по 3 поперёк дороги).")]
+        public int pickupRows = 6;
+        [Tooltip("Лавовое озеро на дне пропасти.")]
+        public bool lavaInChasm;
         [Tooltip("Плотность разлетающегося реквизита (конусы, бочки, знаки).")]
         [Range(0f, 2f)] public float propDensity = 1f;
         public Color barrierColorA = new Color(0.85f, 0.1f, 0.1f);

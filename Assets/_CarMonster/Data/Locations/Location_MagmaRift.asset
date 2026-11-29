@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f8ee40d3767af439167bfef8f6b604, type: 3}
+  m_Name: Location_MagmaRift
+  m_EditorClassIdentifier: 
+  displayName: Magma Rift
+  sceneName: Loc_MagmaRift
+  description: "\u0412\u0443\u043B\u043A\u0430\u043D\u0438\u0447\u0435\u0441\u043A\u0438\u0439
+    \u0440\u0430\u0437\u043B\u043E\u043C: \u043F\u0440\u044B\u0436\u043E\u043A \u0447\u0435\u0440\u0435\u0437
+    \u043B\u0430\u0432\u043E\u0432\u0443\u044E \u043F\u0440\u043E\u043F\u0430\u0441\u0442\u044C,
+    \u0448\u043F\u0438\u043B\u044C\u043A\u0430 \u043D\u0430 \u0432\u0435\u0440\u0448\u0438\u043D\u0435
+    \u0438 \u043C\u043E\u0441\u0442 \u043D\u0430\u0434 \u043E\u0433\u043D\u0435\u043D\u043D\u043E\u0439
+    \u0440\u0435\u043A\u043E\u0439."
+  musicClips: []
+  musicStyle:
+    genre: 2
+    bpm: 140
+    rootMidi: 40
+    scale: 2
+    progression: 00000000010000000000000006000000
+    bars: 32
+    seed: 51
+    swing: 0
+  layout: 1
+  layoutPoints:
+  - {x: 0, y: -300}
+  - {x: 0, y: -150}
+  - {x: 0, y: 0}
+  - {x: 0, y: 150}
+  - {x: 0, y: 300}
+  - {x: 30, y: 390}
+  - {x: 110, y: 440}
+  - {x: 200, y: 420}
+  - {x: 250, y: 340}
+  - {x: 240, y: 240}
+  - {x: 200, y: 150}
+  - {x: 230, y: 60}
+  - {x: 320, y: 20}
+  - {x: 400, y: -40}
+  - {x: 420, y: -150}
+  - {x: 390, y: -260}
+  - {x: 310, y: -330}
+  - {x: 200, y: -390}
+  - {x: 90, y: -430}
+  - {x: 20, y: -390}
+  featureFrom: 12
+  featureTo: 16
+  straightLength: 600
+  cornerRadius: 100
+  sBendAmplitude: 0
+  sBendWaves: 0
+  hillHeight: 16
+  hillWaves: 2
+  crestHeight: 3
+  crestCount: 3
+  bankAngle: 14
+  chasm: 1
+  chasmAt: 0.5
+  chasmLength: 20
+  tunnel: 0
+  boostPads: 6
+  pickupRows: 7
+  lavaInChasm: 1
+  propDensity: 0.8
+  barrierColorA: {r: 1, g: 0.4, b: 0.05, a: 1}
+  barrierColorB: {r: 0.1, g: 0.08, b: 0.08, a: 1}
+  decor: 3
+  groundColor: {r: 0.13, g: 0.1, b: 0.09, a: 1}
+  roadColor: {r: 0.07, g: 0.07, b: 0.08, a: 1}
+  decorColor: {r: 0.24, g: 0.18, b: 0.16, a: 1}
+  glowColor: {r: 1, g: 0.4, b: 0.05, a: 1}
+  fogColor: {r: 0.3, g: 0.1, b: 0.05, a: 1}
+  fogStart: 160
+  fogEnd: 850
+  sunEuler: {x: 14, y: 70, z: 0}
+  sunColor: {r: 1, g: 0.5, b: 0.3, a: 1}
+  sunIntensity: 1.2
+  skyTint: {r: 0.6, g: 0.2, b: 0.1, a: 1}
+  groundHorizon: {r: 0.25, g: 0.08, b: 0.04, a: 1}
+  atmosphere: 2.5
+  skyExposure: 0.8
+  solidSky: 1
+  solidSkyColor: {r: 0.14, g: 0.04, b: 0.02, a: 1}

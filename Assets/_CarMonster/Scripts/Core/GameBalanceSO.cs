@@ -275,7 +275,26 @@ namespace CarMonster
             };
         }
 
+        [Serializable]
+        public class PickupTuning
+        {
+            [Tooltip("Через сколько секунд подобранный бонус появляется снова.")]
+            public float respawnTime = 8f;
+            [Tooltip("Ремонт: доля от максимального HP.")]
+            [Range(0f, 1f)] public float repairFraction = 0.5f;
+            [Tooltip("Нитро: сколько уровней шкалы даёт канистра.")]
+            public float nitroBars = 1f;
+            [Tooltip("Щит: секунд без урона (таранить и стрелять можно).")]
+            public float shieldDuration = 5f;
+            [Tooltip("Ярость: секунд двойного урона оружия без перегрева.")]
+            public float rageDuration = 6f;
+            public float rageDamageMultiplier = 2f;
+            [Tooltip("Часы: бонусное время игроку, сек.")]
+            public float timeBonus = 3f;
+        }
+
         public WeaponTuning weapons = new WeaponTuning();
+        public PickupTuning pickups = new PickupTuning();
         public NitroTuning nitro = new NitroTuning();
         public AudioTuning audio = new AudioTuning();
         public EconomyTuning economy = new EconomyTuning();

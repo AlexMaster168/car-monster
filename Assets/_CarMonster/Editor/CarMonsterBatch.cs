@@ -91,40 +91,45 @@ namespace CarMonster.EditorTools
                 Render(cam, $"loc_{loc.sceneName.Replace("Loc_", "").ToLowerInvariant()}.png");
 
                 string shortId = loc.sceneName.Replace("Loc_", "").ToLowerInvariant();
-                float extX = loc.cornerRadius + loc.sBendAmplitude;
-                float extZ = loc.straightLength * 0.5f + loc.cornerRadius;
+                var circuit = Object.FindFirstObjectByType<WaypointCircuit>();
+                circuit.Rebuild();
+                var bounds = new Bounds(circuit.GetPoint(0f), Vector3.zero);
+                for (float bd = 0f; bd < circuit.Length; bd += 20f) bounds.Encapsulate(circuit.GetPoint(bd));
+                float extX = bounds.extents.x;
+                float extZ = bounds.extents.z;
+                Vector3 c0 = new Vector3(bounds.center.x, 0f, bounds.center.z);
                 bool fogWas = RenderSettings.fog;
                 RenderSettings.fog = false;
                 cam.fieldOfView = 50f;
-                cam.transform.position = new Vector3(extX * 1.9f, Mathf.Max(extX, extZ) * 0.75f, -extZ * 1.15f);
-                cam.transform.LookAt(new Vector3(0f, 0f, extZ * 0.05f));
+                cam.transform.position = c0 + new Vector3(extX * 1.9f, Mathf.Max(extX, extZ) * 0.75f, -extZ * 1.15f);
+                cam.transform.LookAt(c0 + new Vector3(0f, 0f, extZ * 0.05f));
                 Render(cam, $"overview_{shortId}.png");
                 RenderSettings.fog = fogWas;
 
-                var circuit = Object.FindFirstObjectByType<WaypointCircuit>();
-                circuit.Rebuild();
-                float backStraight = loc.straightLength + Mathf.PI * loc.cornerRadius;
+                DemoSceneBuilder.FeatureRange(loc, out float backStraight, out float backEnd);
+                float backLength = backEnd - backStraight;
                 if (loc.tunnel)
                 {
-                    float d = backStraight + loc.straightLength * 0.2f - 35f;
+                    float d = backStraight + backLength * 0.2f - 35f;
                     Vector3 eye = circuit.GetPoint(d) + Vector3.up * 4.5f;
                     cam.fieldOfView = 60f;
                     cam.transform.position = eye;
                     cam.transform.LookAt(circuit.GetPoint(d + 45f) + Vector3.up * 2f);
-                    Render(cam, "tunnel.png");
+                    Render(cam, i == 0 ? "tunnel.png" : $"tunnel_{shortId}.png");
                 }
                 if (loc.chasm)
                 {
                     float g0 = loc.straightLength * loc.chasmAt;
                     float zc = -loc.straightLength * 0.5f + g0 + loc.chasmLength * 0.5f;
+                    float roadX = circuit.GetPoint(g0).x;
                     cam.fieldOfView = 55f;
-                    cam.transform.position = new Vector3(loc.cornerRadius + 38f, 14f, zc - 55f);
-                    cam.transform.LookAt(new Vector3(loc.cornerRadius, -6f, zc + 5f));
-                    Render(cam, "chasm.png");
+                    cam.transform.position = new Vector3(roadX + 38f, 14f, zc - 55f);
+                    cam.transform.LookAt(new Vector3(roadX, -6f, zc + 5f));
+                    Render(cam, loc.decor == DecorStyle.DesertMesas ? "chasm.png" : $"chasm_{shortId}.png");
                 }
                 {
                     // Эстакада с виражом и отбойниками.
-                    float d = loc.straightLength + Mathf.PI * loc.cornerRadius * 0.55f;
+                    float d = loc.layout == TrackLayout.Spline ? loc.straightLength + 150f : loc.straightLength + Mathf.PI * loc.cornerRadius * 0.55f;
                     Vector3 op = circuit.GetPoint(d);
                     Vector3 dir = circuit.GetDirection(d);
                     Vector3 right = Vector3.Cross(Vector3.up, dir).normalized;
@@ -132,6 +137,23 @@ namespace CarMonster.EditorTools
                     cam.transform.position = op - dir * 45f - right * 35f + Vector3.up * 14f;
                     cam.transform.LookAt(op + Vector3.up * 2f);
                     Render(cam, $"overpass_{shortId}.png");
+                }
+
+                if (i == 0)
+                {
+                    // Ряд бонусов поперёк дороги.
+                    TrackPickup[] pickups = Object.FindObjectsByType<TrackPickup>(FindObjectsSortMode.None);
+                    TrackPickup middle = null;
+                    foreach (TrackPickup pk in pickups)
+                        if (pk.name.StartsWith("Pickup_04")) middle = pk;
+                    if (middle != null)
+                    {
+                        Transform pt = middle.transform;
+                        cam.fieldOfView = 50f;
+                        cam.transform.position = pt.position - pt.forward * 13f + pt.right * 2f + Vector3.up * 2.5f;
+                        cam.transform.LookAt(pt.position - Vector3.up * 0.3f);
+                        Render(cam, "pickups.png");
+                    }
                 }
 
                 if (i == 0)
@@ -154,15 +176,18 @@ namespace CarMonster.EditorTools
             var street = new List<CarDataSO>();
             var hyper = new List<CarDataSO>();
             var armored = new List<CarDataSO>();
+            var premium = new List<CarDataSO>();
             foreach (CarDataSO car in catalog.cars)
             {
                 if (car.tier == CarTier.ArmoredSpecial) armored.Add(car);
+                else if (car.tier == CarTier.Premium) premium.Add(car);
                 else if (car.tier == CarTier.Hyper) hyper.Add(car);
                 else street.Add(car);
             }
             RosterShot(street, 6, "roster_street_race.png", 4.6f, 11f);
             RosterShot(hyper, 6, "roster_hyper.png", 4.6f, 11f);
             RosterShot(armored, 5, "armored.png", 6.2f, 12f, true);
+            RosterShot(premium, 4, "premium.png", 5.2f, 11f);
 
             EditorSceneManager.OpenScene(DemoSceneBuilder.ScenePath, OpenSceneMode.Single);
             Debug.Log($"[CarMonster] Screenshots saved to {Path.GetFullPath(ScreenshotFolder)}");

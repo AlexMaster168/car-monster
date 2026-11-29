@@ -23,6 +23,26 @@ namespace CarMonster
         public static AudioClip Explosion => _explosion != null ? _explosion : (_explosion = Boom());
         public static AudioClip Overheat => _overheat != null ? _overheat : (_overheat = Hiss());
 
+        private static AudioClip _pickup;
+        public static AudioClip Pickup => _pickup != null ? _pickup : (_pickup = Chime());
+
+        /// <summary>Подбор бонуса: быстрое восходящее арпеджио.</summary>
+        private static AudioClip Chime()
+        {
+            int rate = Rate;
+            var data = new float[Mathf.CeilToInt(0.4f * rate)];
+            float[] notes = { 660f, 880f, 1320f };
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)rate;
+                int n = Mathf.Min(notes.Length - 1, (int)(t / 0.07f));
+                float local = t - n * 0.07f;
+                float tone = Mathf.Sin(2f * Mathf.PI * notes[n] * t) + 0.3f * Mathf.Sin(4f * Mathf.PI * notes[n] * t);
+                data[i] = tone * 0.35f * Mathf.Exp(-local * 9f) * Mathf.Exp(-t * 2f);
+            }
+            return Make("Pickup", data);
+        }
+
         private static int Rate => Mathf.Max(22050, AudioSettings.outputSampleRate);
 
         private static AudioClip Make(string name, float[] data)

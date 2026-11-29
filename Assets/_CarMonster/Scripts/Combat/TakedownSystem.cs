@@ -58,6 +58,51 @@ namespace CarMonster
 
         private void OnDisable() => Registry.Remove(this);
 
+        // ---------- Щит (бонус с трассы) ----------
+
+        private float _shieldUntil;
+        private GameObject _shieldBubble;
+
+        /// <summary>Щит: урон не проходит, но таранить и стрелять самому можно.</summary>
+        public bool IsShielded => Time.time < _shieldUntil;
+        public float ShieldTimeLeft => Mathf.Max(0f, _shieldUntil - Time.time);
+
+        public void ActivateShield(float seconds, Material bubbleMaterial)
+        {
+            _shieldUntil = Mathf.Max(_shieldUntil, Time.time + seconds);
+            if (_shieldBubble == null && bubbleMaterial != null)
+            {
+                _shieldBubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                _shieldBubble.name = "ShieldBubble";
+                // Вызывается из OnTriggerEnter: DestroyImmediate там запрещён, поэтому сначала выключаем.
+                Collider bubbleCollider = _shieldBubble.GetComponent<Collider>();
+                bubbleCollider.enabled = false;
+                Destroy(bubbleCollider);
+                _shieldBubble.transform.SetParent(transform, false);
+                Vector3 com = Car.Body != null ? transform.InverseTransformPoint(Car.Body.worldCenterOfMass) : Vector3.zero;
+                _shieldBubble.transform.localPosition = new Vector3(0f, Mathf.Max(0.9f, com.y + 0.9f), 0f);
+                _shieldBubble.transform.localScale = new Vector3(3.6f, 2.8f, 6.4f);
+                var r = _shieldBubble.GetComponent<Renderer>();
+                r.sharedMaterial = bubbleMaterial;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            if (_shieldBubble != null) _shieldBubble.SetActive(true);
+        }
+
+        private void Update()
+        {
+            if (_shieldBubble == null) return;
+            bool show = IsShielded && !IsWrecked && !IsReassembling;
+            if (_shieldBubble.activeSelf != show) _shieldBubble.SetActive(show);
+            if (show)
+            {
+                // Пульсация в последние 1.5 с — щит скоро спадёт.
+                float left = ShieldTimeLeft;
+                float pulse = left < 1.5f ? 0.92f + 0.08f * Mathf.Sin(Time.time * 25f) : 1f;
+                _shieldBubble.transform.localScale = new Vector3(3.6f, 2.8f, 6.4f) * pulse;
+            }
+        }
+
         /// <summary>Можно ли стрелять в эту машину.</summary>
         public bool IsTargetable => enabled && !IsWrecked && !IsReassembling && gameObject.activeInHierarchy;
 
@@ -244,6 +289,13 @@ namespace CarMonster
 
         public void SetInvulnerable(float seconds) => _invulnerableUntil = Time.time + seconds;
 
+        /// <summary>Подлечить (бонус ремонта). Детали не возвращает — это делает только самосборка.</summary>
+        public void Heal(float amount)
+        {
+            if (IsWrecked || amount <= 0f) return;
+            Health = Mathf.Min(MaxHealth, Health + amount);
+        }
+
         private void OnCollisionEnter(Collision collision)
         {
             if (!enabled || IsWrecked) return;
@@ -257,7 +309,8 @@ namespace CarMonster
                 float wallSpeed = collision.relativeVelocity.magnitude * 3.6f;
                 if (wallSpeed > balance.combat.minImpactSpeedKmh)
                     EmitSparks(contact.point, contact.normal, Mathf.Clamp01(wallSpeed / 200f));
-                if (isStatic) TryWallCrash(collision, contact);
+                // Невидимые бортики трассы только направляют, а не ломают.
+                if (isStatic && !collision.collider.TryGetComponent(out TrackBoundary _)) TryWallCrash(collision, contact);
                 return;
             }
 
@@ -324,6 +377,11 @@ namespace CarMonster
         public void ReceiveHit(TakedownSystem attacker, float rawDamage, Vector3 point, Vector3 direction, bool heavy)
         {
             if (IsWrecked || IsInvulnerable) return;
+            if (IsShielded)
+            {
+                EmitSparks(point, -direction, 0.3f);
+                return;
+            }
 
             float damage = rawDamage * (1f - Car.Data.armor);
             if (IsPlowFacing(direction)) damage *= 1f - Car.Data.plowFrontalArmor;

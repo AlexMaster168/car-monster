@@ -26,6 +26,7 @@ namespace CarMonster
             _manager.PlayerChanged += Bind;
             TakedownSystem.AnyTakedown += OnAnyTakedown;
             TakedownSystem.AnyReassembled += OnAnyReassembled;
+            TrackPickup.AnyCollected += OnPickup;
             Bind(_manager.Player);
         }
 
@@ -36,6 +37,14 @@ namespace CarMonster
                 ShowPopup(attacker != null ? $"WRECKED BY {attacker.Car.Data.displayName.ToUpperInvariant()}" : "CRASHED!");
             else if (attacker != _takedown)
                 ShowPopup($"{victim.Car.Data.displayName.ToUpperInvariant()} WRECKED");
+        }
+
+        private void OnPickup(TrackPickup pickup, ArcadeCarController car)
+        {
+            // Часы показывает OnBonus (+3.0s PICKUP).
+            if (car != _player || pickup.Type == PickupType.Time) return;
+            string hex = ColorUtility.ToHtmlStringRGB(TrackPickup.ColorOf(pickup.Type));
+            ShowPopup($"<color=#{hex}>+{TrackPickup.DisplayName(pickup.Type)}</color>");
         }
 
         private void OnAnyReassembled(TakedownSystem car)
@@ -52,6 +61,7 @@ namespace CarMonster
             }
             TakedownSystem.AnyTakedown -= OnAnyTakedown;
             TakedownSystem.AnyReassembled -= OnAnyReassembled;
+            TrackPickup.AnyCollected -= OnPickup;
             Bind(null);
         }
 
@@ -121,6 +131,7 @@ namespace CarMonster
             if (_nitro != null) DrawNitro(new Rect(36, h - 96, 440, 28));
             if (_takedown != null) GuiKit.Bar(new Rect(36, h - 54, 440, 12), _takedown.Health01, new Color(0.3f, 1f, 0.4f));
             if (_weapon != null) DrawWeapon(new Rect(36, h - 172, 440, 10), w, h);
+            DrawEffects(new Rect(36, h - 214, 600, 30));
 
             if (_takedown != null && (_takedown.IsWrecked || _takedown.IsReassembling))
             {
@@ -158,6 +169,16 @@ namespace CarMonster
             DrawBrackets(new Rect(gx - size * 0.5f, gy - size * 0.5f, size, size), new Color(1f, 0.3f, 0.2f, 0.95f));
             if (_weapon.Target.MaxHealth > 0f)
                 GuiKit.Bar(new Rect(gx - size * 0.5f, gy + size * 0.5f + 6f, size, 6f), _weapon.Target.Health01, new Color(1f, 0.3f, 0.2f));
+        }
+
+        private void DrawEffects(Rect r)
+        {
+            string text = "";
+            if (_takedown != null && _takedown.IsShielded)
+                text += $"<color=#4DF2FF>ЩИТ {_takedown.ShieldTimeLeft:0.0}с</color>   ";
+            if (_weapon != null && _weapon.IsRaging)
+                text += $"<color=#FF3A2A>ЯРОСТЬ ×2 {_weapon.RageTimeLeft:0.0}с</color>";
+            if (text.Length > 0) GUI.Label(r, text, _mid);
         }
 
         private static void DrawBrackets(Rect r, Color c)
